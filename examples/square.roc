@@ -1,6 +1,6 @@
 app [main] { train: platform "../platform/main.roc" }
 
-main : () -> [Circle, Square]
-main = || {
-    Square
+main = {
+    init: Square,
+    render: |shape| shape,
 }

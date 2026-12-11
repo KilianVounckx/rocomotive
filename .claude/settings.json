@@ -1,0 +1,8 @@
+{
+  "sandbox": {
+    "filesystem": {
+      "allowRead": ["~/.cargo", "~/.rustup"],
+      "allowWrite": ["~/Library/Caches/roc", "~/.cache/roc"]
+    }
+  }
+}
