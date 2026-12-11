@@ -1,0 +1,11 @@
+[build]
+target = "wasm32-unknown-unknown"
+
+# Roc links the app into this object itself, so it must stay relocatable.
+[target.wasm32-unknown-unknown]
+rustflags = [
+    "-C", "link-dead-code=yes",
+    "-C", "link-arg=-r",
+    "-C", "link-arg=--allow-undefined",
+    "-C", "link-arg=--strip-debug",
+]

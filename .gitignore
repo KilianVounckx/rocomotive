@@ -1,5 +1,7 @@
 /target
 /pkg
 **/*.rs.bk
+/platform/targets/wasm32/host.wasm
+/*.wasm
 
 .claude/

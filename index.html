@@ -2,13 +2,39 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Circle</title>
+    <title>Train</title>
   </head>
   <body>
     <canvas id="canvas" width="600" height="400"></canvas>
     <script type="module">
-      import init from "./pkg/circle.js";
-      init();
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+      let memory;
+
+      const text = (ptr, len) =>
+        new TextDecoder().decode(new Uint8Array(memory.buffer, ptr, len));
+
+      const imports = {
+        canvas: {
+          width: () => canvas.width,
+          height: () => canvas.height,
+          set_fill_style: (ptr, len) => (ctx.fillStyle = text(ptr, len)),
+          set_stroke_style: (ptr, len) => (ctx.strokeStyle = text(ptr, len)),
+          set_line_width: (width) => (ctx.lineWidth = width),
+          fill_rect: (x, y, w, h) => ctx.fillRect(x, y, w, h),
+          begin_path: () => ctx.beginPath(),
+          arc: (x, y, radius, start, end) => ctx.arc(x, y, radius, start, end),
+          fill: () => ctx.fill(),
+          stroke: () => ctx.stroke(),
+        },
+        console: {
+          error: (ptr, len) => console.error(text(ptr, len)),
+        },
+      };
+
+      const { instance } = await WebAssembly.instantiateStreaming(fetch("square.wasm"), imports);
+      memory = instance.exports.memory;
+      instance.exports.start();
     </script>
   </body>
 </html>
