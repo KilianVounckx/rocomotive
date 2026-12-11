@@ -2,23 +2,37 @@ platform ""
     requires {
         [Model : model] for main : {
             init : model,
-            render : model -> [Circle, Square],
+            update : model, Event -> model,
+            render : model -> Shape,
         }
     }
     exposes []
     packages {}
-    provides { "roc_init": init_for_host, "roc_render": render_for_host }
+    provides { "roc_init": init_for_host, "roc_update": update_for_host }
     hosted {}
     targets: {
         inputs_dir: "targets/",
         wasm32: {
             inputs: ["host.wasm", app],
-            exports: ["start"],
+            exports: ["start", "keydown", "keyup"],
         },
     }
 
-init_for_host : () -> Box(Model)
-init_for_host = || Box.box(main.init)
+Shape : [Circle, Square]
 
-render_for_host : Box(Model) -> [Circle, Square]
-render_for_host = |boxed_model| (main.render)(Box.unbox(boxed_model))
+Key : [Space]
+
+Event : [Keydown(Key), Keyup(Key)]
+
+## Roc consumes every argument, so rendering a boxed model would free it. The
+## model goes back to the host alongside the shape so it can be updated again.
+Frame : { model : Box(Model), shape : Shape }
+
+frame : Model -> Frame
+frame = |model| { model: Box.box(model), shape: (main.render)(model) }
+
+init_for_host : () -> Frame
+init_for_host = || frame(main.init)
+
+update_for_host : Box(Model), Event -> Frame
+update_for_host = |boxed_model, event| frame((main.update)(Box.unbox(boxed_model), event))

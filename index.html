@@ -35,6 +35,19 @@
       const { instance } = await WebAssembly.instantiateStreaming(fetch("square.wasm"), imports);
       memory = instance.exports.memory;
       instance.exports.start();
+
+      // Must match the key codes in src/lib.rs.
+      const keyCodes = { Space: 0 };
+
+      const forwardKey = (handler) => (event) => {
+        const key = keyCodes[event.code];
+        if (key === undefined || event.repeat) return;
+        event.preventDefault();
+        handler(key);
+      };
+
+      window.addEventListener("keydown", forwardKey(instance.exports.keydown));
+      window.addEventListener("keyup", forwardKey(instance.exports.keyup));
     </script>
   </body>
 </html>
