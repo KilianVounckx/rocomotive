@@ -10,5 +10,5 @@ main = {
             Keydown(Space) => Circle
             Keyup(Space) => Square
         },
-    render: |shape| shape,
+    render: |shape| Scale(shape, { x: 200.0, y: 200.0 }),
 }

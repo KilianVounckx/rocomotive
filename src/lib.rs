@@ -11,13 +11,27 @@ use roc::RocStr;
 /// Key codes shared with `index.html`.
 const KEY_SPACE: u32 = 0;
 
-/// Only Roc constructs shapes, which Rust cannot see.
+/// Only Roc constructs primitives, which Rust cannot see.
 #[repr(u8)]
 #[derive(Clone, Copy)]
 #[allow(dead_code)]
-enum Shape {
+enum Primitive {
     Circle = 0,
     Square = 1,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Scale {
+    x: f64,
+    y: f64,
+}
+
+/// Roc orders record fields by alignment, then name.
+#[repr(C)]
+struct Drawing {
+    scale: Scale,
+    primitive: Primitive,
 }
 
 /// `Key` is `[Space]`, which carries no data, so only the tag crosses over.
@@ -30,8 +44,8 @@ enum Event {
 
 #[repr(C)]
 struct Frame {
+    drawing: Drawing,
     model: *mut c_void,
-    shape: Shape,
 }
 
 /// Roc orders record fields by alignment, then name.
@@ -89,15 +103,16 @@ fn handle_key(key: u32, event: Event) {
 
 fn show(frame: Frame) {
     MODEL.store(frame.model, Ordering::Relaxed);
-    draw(frame.shape);
+    draw(frame.drawing);
 }
 
-fn draw(shape: Shape) {
+/// Primitives have unit size and are centred on the canvas.
+fn draw(Drawing { scale, primitive }: Drawing) {
     let (w, h) = (canvas::width(), canvas::height());
     fill_background(w, h, "white");
-    match shape {
-        Shape::Circle => draw_circle(w / 2.0, h / 2.0, 100.0, "red", "black"),
-        Shape::Square => draw_square(w / 2.0, h / 2.0, 200.0, "blue"),
+    match primitive {
+        Primitive::Circle => draw_circle(w / 2.0, h / 2.0, scale, "red", "black"),
+        Primitive::Square => draw_square(w / 2.0, h / 2.0, scale, "blue"),
     }
 }
 
@@ -106,9 +121,9 @@ fn fill_background(w: f64, h: f64, color: &str) {
     canvas::fill_rect(0.0, 0.0, w, h);
 }
 
-fn draw_circle(x: f64, y: f64, radius: f64, fill: &str, border: &str) {
+fn draw_circle(x: f64, y: f64, scale: Scale, fill: &str, border: &str) {
     canvas::begin_path();
-    canvas::arc(x, y, radius, 0.0, TAU);
+    canvas::ellipse(x, y, scale.x.abs() / 2.0, scale.y.abs() / 2.0, 0.0, 0.0, TAU);
     canvas::set_fill_style(fill);
     canvas::fill();
     canvas::set_stroke_style(border);
@@ -116,7 +131,7 @@ fn draw_circle(x: f64, y: f64, radius: f64, fill: &str, border: &str) {
     canvas::stroke();
 }
 
-fn draw_square(center_x: f64, center_y: f64, size: f64, fill: &str) {
+fn draw_square(center_x: f64, center_y: f64, scale: Scale, fill: &str) {
     canvas::set_fill_style(fill);
-    canvas::fill_rect(center_x - size / 2.0, center_y - size / 2.0, size, size);
+    canvas::fill_rect(center_x - scale.x / 2.0, center_y - scale.y / 2.0, scale.x, scale.y);
 }
