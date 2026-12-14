@@ -1,0 +1,55 @@
+// Fixed until apps can choose a size from Roc.
+const WIDTH = 600;
+const HEIGHT = 400;
+
+// Must match the key codes in src/lib.rs.
+const keyCodes = { Space: 0 };
+
+export async function run(wasmUrl, elementId) {
+  const container = document.getElementById(elementId);
+  if (container === null) {
+    throw new Error(`Train: no element with id "${elementId}" to put the canvas in`);
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  container.append(canvas);
+  const ctx = canvas.getContext("2d");
+
+  let memory;
+  const text = (ptr, len) =>
+    new TextDecoder().decode(new Uint8Array(memory.buffer, ptr, len));
+
+  const imports = {
+    canvas: {
+      width: () => canvas.width,
+      height: () => canvas.height,
+      set_fill_style: (ptr, len) => (ctx.fillStyle = text(ptr, len)),
+      set_stroke_style: (ptr, len) => (ctx.strokeStyle = text(ptr, len)),
+      set_line_width: (width) => (ctx.lineWidth = width),
+      fill_rect: (x, y, w, h) => ctx.fillRect(x, y, w, h),
+      begin_path: () => ctx.beginPath(),
+      arc: (x, y, radius, start, end) => ctx.arc(x, y, radius, start, end),
+      fill: () => ctx.fill(),
+      stroke: () => ctx.stroke(),
+    },
+    console: {
+      error: (ptr, len) => console.error(text(ptr, len)),
+    },
+  };
+
+  const { instance } = await WebAssembly.instantiateStreaming(fetch(wasmUrl), imports);
+  memory = instance.exports.memory;
+  instance.exports.start();
+
+  const forwardKey = (handler) => (event) => {
+    const key = keyCodes[event.code];
+    if (key === undefined || event.repeat) return;
+    event.preventDefault();
+    handler(key);
+  };
+
+  window.addEventListener("keydown", forwardKey(instance.exports.keydown));
+  window.addEventListener("keyup", forwardKey(instance.exports.keyup));
+}
