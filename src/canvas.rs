@@ -9,7 +9,9 @@ mod js {
         pub fn set_line_width(width: f64);
         pub fn fill_rect(x: f64, y: f64, w: f64, h: f64);
         pub fn begin_path();
-        pub fn ellipse(x: f64, y: f64, radius_x: f64, radius_y: f64, rotation: f64, start: f64, end: f64);
+        pub fn arc(x: f64, y: f64, radius: f64, start: f64, end: f64);
+        pub fn set_transform(a: f64, b: f64, c: f64, d: f64, e: f64, f: f64);
+        pub fn reset_transform();
         pub fn fill();
         pub fn stroke();
     }
@@ -47,8 +49,16 @@ pub fn begin_path() {
     unsafe { js::begin_path() }
 }
 
-pub fn ellipse(x: f64, y: f64, radius_x: f64, radius_y: f64, rotation: f64, start: f64, end: f64) {
-    unsafe { js::ellipse(x, y, radius_x, radius_y, rotation, start, end) }
+pub fn arc(x: f64, y: f64, radius: f64, start: f64, end: f64) {
+    unsafe { js::arc(x, y, radius, start, end) }
+}
+
+pub fn set_transform(a: f64, b: f64, c: f64, d: f64, e: f64, f: f64) {
+    unsafe { js::set_transform(a, b, c, d, e, f) }
+}
+
+pub fn reset_transform() {
+    unsafe { js::reset_transform() }
 }
 
 pub fn fill() {

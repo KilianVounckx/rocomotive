@@ -27,8 +27,9 @@ export async function run(wasmUrl) {
       set_line_width: (width) => (ctx.lineWidth = width),
       fill_rect: (x, y, w, h) => ctx.fillRect(x, y, w, h),
       begin_path: () => ctx.beginPath(),
-      ellipse: (x, y, radiusX, radiusY, rotation, start, end) =>
-        ctx.ellipse(x, y, radiusX, radiusY, rotation, start, end),
+      arc: (x, y, radius, start, end) => ctx.arc(x, y, radius, start, end),
+      set_transform: (a, b, c, d, e, f) => ctx.setTransform(a, b, c, d, e, f),
+      reset_transform: () => ctx.resetTransform(),
       fill: () => ctx.fill(),
       stroke: () => ctx.stroke(),
     },

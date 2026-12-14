@@ -10,5 +10,5 @@ main = {
             Keydown(Space) => Circle
             Keyup(Space) => Square
         },
-    render: |shape| Scale(shape, { x: 200.0, y: 200.0 }),
+    render: |shape| Translate(Rotate(Scale(shape, { x: 200.0, y: 100.0 }), 30.0), { x: 100.0, y: 50.0 }),
 }

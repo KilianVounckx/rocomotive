@@ -20,28 +20,63 @@ platform ""
 
 Config : { elementId : Str, size : { width : U64, height : U64 } }
 
-## Modelled on Haskell's gloss. A circle has diameter 1 and a square has side
-## length 1, both centred on the origin; `Scale` stretches a shape along each axis.
-Shape := [Circle, Square, Scale(Shape, { x : F64, y : F64 })]
+## Modelled on Haskell's gloss. Shapes start at the origin, the centre of the
+## canvas, with y pointing up. A circle has diameter 1 and a square has side
+## length 1. `Rotate` turns a shape clockwise by a number of degrees.
+Shape := [
+    Circle,
+    Square,
+    Scale(Shape, { x : F64, y : F64 }),
+    Translate(Shape, { x : F64, y : F64 }),
+    Rotate(Shape, F64),
+]
 
 Key : [Space]
 
 Event : [Keydown(Key), Keyup(Key)]
 
-## A shape with its scales multiplied out, so the host does not have to walk
-## the recursive `Shape`.
-Drawing : { primitive : [Circle, Square], scale : { x : F64, y : F64 } }
+## The affine map (x, y) -> (a*x + c*y + e, b*x + d*y + f), in the order the
+## canvas's `setTransform` takes it.
+Transform : { a : F64, b : F64, c : F64, d : F64, e : F64, f : F64 }
+
+identity : Transform
+identity = { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 }
+
+## The transform that applies `inner` first, then `outer`.
+compose : Transform, Transform -> Transform
+compose = |outer, inner| {
+    a: outer.a * inner.a + outer.c * inner.b,
+    b: outer.b * inner.a + outer.d * inner.b,
+    c: outer.a * inner.c + outer.c * inner.d,
+    d: outer.b * inner.c + outer.d * inner.d,
+    e: outer.a * inner.e + outer.c * inner.f + outer.e,
+    f: outer.b * inner.e + outer.d * inner.f + outer.f,
+}
+
+## A shape with its transforms multiplied out, so the host does not have to
+## walk the recursive `Shape`.
+Drawing : { primitive : [Circle, Square], transform : Transform }
 
 flatten : Shape -> Drawing
 flatten = |shape|
     match shape {
-        Circle => { primitive: Circle, scale: { x: 1.0, y: 1.0 } }
-        Square => { primitive: Square, scale: { x: 1.0, y: 1.0 } }
-        Scale(inner, by) => {
-            drawing = flatten(inner)
-            { primitive: drawing.primitive, scale: { x: drawing.scale.x * by.x, y: drawing.scale.y * by.y } }
+        Circle => { primitive: Circle, transform: identity }
+        Square => { primitive: Square, transform: identity }
+        Scale(inner, by) => transformed(inner, { a: by.x, b: 0.0, c: 0.0, d: by.y, e: 0.0, f: 0.0 })
+        Translate(inner, by) => transformed(inner, { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: by.x, f: by.y })
+        Rotate(inner, degrees) => {
+            radians = degrees * F64.pi / 180.0
+            cos = F64.cos(radians)
+            sin = F64.sin(radians)
+            transformed(inner, { a: cos, b: -sin, c: sin, d: cos, e: 0.0, f: 0.0 })
         }
     }
+
+transformed : Shape, Transform -> Drawing
+transformed = |shape, outer| {
+    drawing = flatten(shape)
+    { primitive: drawing.primitive, transform: compose(outer, drawing.transform) }
+}
 
 ## Roc consumes every argument, so rendering a boxed model would free it. The
 ## model goes back to the host alongside the drawing so it can be updated again.

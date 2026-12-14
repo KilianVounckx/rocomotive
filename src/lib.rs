@@ -20,17 +20,22 @@ enum Primitive {
     Square = 1,
 }
 
+/// The affine map (x, y) -> (a*x + c*y + e, b*x + d*y + f), with y pointing up.
 #[repr(C)]
 #[derive(Clone, Copy)]
-struct Scale {
-    x: f64,
-    y: f64,
+struct Transform {
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    e: f64,
+    f: f64,
 }
 
 /// Roc orders record fields by alignment, then name.
 #[repr(C)]
 struct Drawing {
-    scale: Scale,
+    transform: Transform,
     primitive: Primitive,
 }
 
@@ -106,14 +111,21 @@ fn show(frame: Frame) {
     draw(frame.drawing);
 }
 
-/// Primitives have unit size and are centred on the canvas.
-fn draw(Drawing { scale, primitive }: Drawing) {
+fn draw(Drawing { transform, primitive }: Drawing) {
     let (w, h) = (canvas::width(), canvas::height());
     fill_background(w, h, "white");
+    set_transform(transform, w, h);
     match primitive {
-        Primitive::Circle => draw_circle(w / 2.0, h / 2.0, scale, "red", "black"),
-        Primitive::Square => draw_square(w / 2.0, h / 2.0, scale, "blue"),
+        Primitive::Circle => draw_circle("red", "black"),
+        Primitive::Square => draw_square("blue"),
     }
+    canvas::reset_transform();
+}
+
+/// Shapes have their origin at the canvas centre with y pointing up, while the
+/// canvas has it in the top-left corner with y pointing down.
+fn set_transform(Transform { a, b, c, d, e, f }: Transform, w: f64, h: f64) {
+    canvas::set_transform(a, -b, c, -d, e + w / 2.0, h / 2.0 - f);
 }
 
 fn fill_background(w: f64, h: f64, color: &str) {
@@ -121,17 +133,19 @@ fn fill_background(w: f64, h: f64, color: &str) {
     canvas::fill_rect(0.0, 0.0, w, h);
 }
 
-fn draw_circle(x: f64, y: f64, scale: Scale, fill: &str, border: &str) {
+fn draw_circle(fill: &str, border: &str) {
     canvas::begin_path();
-    canvas::ellipse(x, y, scale.x.abs() / 2.0, scale.y.abs() / 2.0, 0.0, 0.0, TAU);
+    canvas::arc(0.0, 0.0, 0.5, 0.0, TAU);
     canvas::set_fill_style(fill);
     canvas::fill();
+    // The path keeps its transform, but the border is measured in pixels.
+    canvas::reset_transform();
     canvas::set_stroke_style(border);
     canvas::set_line_width(4.0);
     canvas::stroke();
 }
 
-fn draw_square(center_x: f64, center_y: f64, scale: Scale, fill: &str) {
+fn draw_square(fill: &str) {
     canvas::set_fill_style(fill);
-    canvas::fill_rect(center_x - scale.x / 2.0, center_y - scale.y / 2.0, scale.x, scale.y);
+    canvas::fill_rect(-0.5, -0.5, 1.0, 1.0);
 }
