@@ -1,7 +1,7 @@
 platform ""
     requires {
         [Model : model] for main : {
-            init : model,
+            init : { model : model, config : Config },
             update : model, Event -> model,
             render : model -> Shape,
         }
@@ -18,6 +18,8 @@ platform ""
         },
     }
 
+Config : { elementId : Str, size : { width : U64, height : U64 } }
+
 Shape : [Circle, Square]
 
 Key : [Space]
@@ -31,8 +33,10 @@ Frame : { model : Box(Model), shape : Shape }
 frame : Model -> Frame
 frame = |model| { model: Box.box(model), shape: (main.render)(model) }
 
-init_for_host : () -> Frame
-init_for_host = || frame(main.init)
+Start : { config : Config, frame : Frame }
+
+init_for_host : () -> Start
+init_for_host = || { config: main.init.config, frame: frame(main.init.model) }
 
 update_for_host : Box(Model), Event -> Frame
 update_for_host = |boxed_model, event| frame((main.update)(Box.unbox(boxed_model), event))

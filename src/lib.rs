@@ -6,6 +6,8 @@ use std::f64::consts::TAU;
 use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
+use roc::RocStr;
+
 /// Key codes shared with `index.html`.
 const KEY_SPACE: u32 = 0;
 
@@ -32,8 +34,27 @@ struct Frame {
     shape: Shape,
 }
 
+/// Roc orders record fields by alignment, then name.
+#[repr(C)]
+struct Size {
+    height: u64,
+    width: u64,
+}
+
+#[repr(C)]
+struct Config {
+    size: Size,
+    element_id: RocStr,
+}
+
+#[repr(C)]
+struct Start {
+    config: Config,
+    frame: Frame,
+}
+
 unsafe extern "C" {
-    fn roc_init() -> Frame;
+    fn roc_init() -> Start;
     fn roc_update(boxed_model: *mut c_void, event: Event) -> Frame;
 }
 
@@ -41,7 +62,10 @@ static MODEL: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
 
 #[unsafe(no_mangle)]
 pub extern "C" fn start() {
-    show(unsafe { roc_init() });
+    let Start { config, frame } = unsafe { roc_init() };
+    let Size { width, height } = config.size;
+    canvas::create(config.element_id.as_str(), width as f64, height as f64);
+    show(frame);
 }
 
 #[unsafe(no_mangle)]

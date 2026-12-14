@@ -1,6 +1,7 @@
 mod js {
     #[link(wasm_import_module = "canvas")]
     unsafe extern "C" {
+        pub fn create(element_id: *const u8, len: usize, width: f64, height: f64);
         pub fn width() -> f64;
         pub fn height() -> f64;
         pub fn set_fill_style(color: *const u8, len: usize);
@@ -12,6 +13,10 @@ mod js {
         pub fn fill();
         pub fn stroke();
     }
+}
+
+pub fn create(element_id: &str, width: f64, height: f64) {
+    unsafe { js::create(element_id.as_ptr(), element_id.len(), width, height) }
 }
 
 pub fn width() -> f64 {

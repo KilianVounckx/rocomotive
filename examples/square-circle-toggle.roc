@@ -1,7 +1,10 @@
 app [main] { train: platform "../platform/main.roc" }
 
 main = {
-    init: Square,
+    init: {
+        model: Square,
+        config: { elementId: "app", size: { width: 600, height: 400 } },
+    },
     update: |_shape, event|
         match event {
             Keydown(Space) => Circle

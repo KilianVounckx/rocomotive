@@ -81,3 +81,57 @@ pub extern "C" fn roc_crashed(bytes: *const u8, len: usize) {
     log_error("Roc crashed: ", bytes, len);
     core::arch::wasm32::unreachable()
 }
+
+const SMALL_STR_BIT: usize = isize::MIN as usize;
+const SEAMLESS_SLICE_TAG: usize = 1;
+
+/// A string owned by the host, laid out like Roc's `Str`.
+#[repr(C)]
+pub struct RocStr {
+    bytes: *mut u8,
+    capacity_or_alloc_ptr: usize,
+    length: usize,
+}
+
+impl RocStr {
+    // Short strings are stored inline, with their length in the last byte.
+    fn is_small(&self) -> bool {
+        self.length & SMALL_STR_BIT != 0
+    }
+
+    pub fn as_str(&self) -> &str {
+        let (ptr, len) = if self.is_small() {
+            let ptr = (self as *const Self).cast::<u8>();
+            let last = unsafe { ptr.add(size_of::<Self>() - 1).read() };
+            (ptr, (last & 0b0111_1111) as usize)
+        } else {
+            (self.bytes.cast_const(), self.length)
+        };
+        str::from_utf8(unsafe { slice::from_raw_parts(ptr, len) }).unwrap()
+    }
+}
+
+impl Drop for RocStr {
+    fn drop(&mut self) {
+        if self.is_small() {
+            return;
+        }
+        let data = if self.capacity_or_alloc_ptr & SEAMLESS_SLICE_TAG != 0 {
+            (self.capacity_or_alloc_ptr & !SEAMLESS_SLICE_TAG) as *mut u8
+        } else {
+            self.bytes
+        };
+        if data.is_null() {
+            return;
+        }
+        unsafe {
+            let refcount = data.cast::<isize>().sub(1);
+            // A refcount of 0 marks a literal in static memory.
+            match refcount.read() {
+                0 => {}
+                1 => roc_dealloc(refcount.cast(), align_of::<usize>()),
+                n => refcount.write(n - 1),
+            }
+        }
+    }
+}

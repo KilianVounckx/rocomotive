@@ -1,28 +1,25 @@
-// Fixed until apps can choose a size from Roc.
-const WIDTH = 600;
-const HEIGHT = 400;
-
 // Must match the key codes in src/lib.rs.
 const keyCodes = { Space: 0 };
 
-export async function run(wasmUrl, elementId) {
-  const container = document.getElementById(elementId);
-  if (container === null) {
-    throw new Error(`Train: no element with id "${elementId}" to put the canvas in`);
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = WIDTH;
-  canvas.height = HEIGHT;
-  container.append(canvas);
-  const ctx = canvas.getContext("2d");
-
-  let memory;
+export async function run(wasmUrl) {
+  let memory, canvas, ctx;
   const text = (ptr, len) =>
     new TextDecoder().decode(new Uint8Array(memory.buffer, ptr, len));
 
   const imports = {
     canvas: {
+      create: (idPtr, idLen, width, height) => {
+        const elementId = text(idPtr, idLen);
+        const container = document.getElementById(elementId);
+        if (container === null) {
+          throw new Error(`Train: no element with id "${elementId}" to put the canvas in`);
+        }
+        canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        container.append(canvas);
+        ctx = canvas.getContext("2d");
+      },
       width: () => canvas.width,
       height: () => canvas.height,
       set_fill_style: (ptr, len) => (ctx.fillStyle = text(ptr, len)),
