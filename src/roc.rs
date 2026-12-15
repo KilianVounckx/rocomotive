@@ -135,3 +135,45 @@ impl Drop for RocStr {
         }
     }
 }
+
+/// A list owned by the host, laid out like Roc's `List`. Its elements must not
+/// own heap memory, since dropping the list does not drop them.
+#[repr(C)]
+pub struct RocList<T: Copy> {
+    elements: *mut T,
+    length: usize,
+    capacity_or_alloc_ptr: usize,
+}
+
+impl<T: Copy> RocList<T> {
+    pub fn as_slice(&self) -> &[T] {
+        if self.elements.is_null() {
+            return &[];
+        }
+        unsafe { slice::from_raw_parts(self.elements, self.length) }
+    }
+}
+
+impl<T: Copy> Drop for RocList<T> {
+    fn drop(&mut self) {
+        let data = if self.capacity_or_alloc_ptr & SEAMLESS_SLICE_TAG != 0 {
+            (self.capacity_or_alloc_ptr & !SEAMLESS_SLICE_TAG) as *mut u8
+        } else {
+            self.elements.cast::<u8>()
+        };
+        if data.is_null() {
+            return;
+        }
+        // Roc pads the refcount in front of the elements up to their alignment.
+        let alignment = align_of::<T>().max(align_of::<usize>());
+        unsafe {
+            let refcount = data.cast::<isize>().sub(1);
+            // A refcount of 0 marks a literal in static memory.
+            match refcount.read() {
+                0 => {}
+                1 => roc_dealloc(data.sub(alignment).cast(), alignment),
+                n => refcount.write(n - 1),
+            }
+        }
+    }
+}

@@ -6,7 +6,7 @@ use std::f64::consts::TAU;
 use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
-use roc::RocStr;
+use roc::{RocList, RocStr};
 
 /// Key codes shared with `index.html`.
 const KEY_SPACE: u32 = 0;
@@ -34,6 +34,7 @@ struct Transform {
 
 /// Roc orders record fields by alignment, then name.
 #[repr(C)]
+#[derive(Clone, Copy)]
 struct Drawing {
     transform: Transform,
     primitive: Primitive,
@@ -49,7 +50,7 @@ enum Event {
 
 #[repr(C)]
 struct Frame {
-    drawing: Drawing,
+    drawings: RocList<Drawing>,
     model: *mut c_void,
 }
 
@@ -108,18 +109,20 @@ fn handle_key(key: u32, event: Event) {
 
 fn show(frame: Frame) {
     MODEL.store(frame.model, Ordering::Relaxed);
-    draw(frame.drawing);
+    draw(frame.drawings.as_slice());
 }
 
-fn draw(Drawing { transform, primitive }: Drawing) {
+fn draw(drawings: &[Drawing]) {
     let (w, h) = (canvas::width(), canvas::height());
     fill_background(w, h, "white");
-    set_transform(transform, w, h);
-    match primitive {
-        Primitive::Circle => draw_circle("red", "black"),
-        Primitive::Square => draw_square("blue"),
+    for &Drawing { transform, primitive } in drawings {
+        set_transform(transform, w, h);
+        match primitive {
+            Primitive::Circle => draw_circle("red", "black"),
+            Primitive::Square => draw_square("blue"),
+        }
+        canvas::reset_transform();
     }
-    canvas::reset_transform();
 }
 
 /// Shapes have their origin at the canvas centre with y pointing up, while the

@@ -22,13 +22,16 @@ Config : { elementId : Str, size : { width : U64, height : U64 } }
 
 ## Modelled on Haskell's gloss. Shapes start at the origin, the centre of the
 ## canvas, with y pointing up. A circle has diameter 1 and a square has side
-## length 1. `Rotate` turns a shape clockwise by a number of degrees.
+## length 1. `Rotate` turns a shape clockwise by a number of degrees. `Blank`
+## draws nothing, and `Combine` draws its shapes in order, later ones on top.
 Shape := [
+    Blank,
     Circle,
     Square,
     Scale(Shape, { x : F64, y : F64 }),
     Translate(Shape, { x : F64, y : F64 }),
     Rotate(Shape, F64),
+    Combine(List(Shape)),
 ]
 
 Key : [Space]
@@ -53,15 +56,16 @@ compose = |outer, inner| {
     f: outer.b * inner.e + outer.d * inner.f + outer.f,
 }
 
-## A shape with its transforms multiplied out, so the host does not have to
-## walk the recursive `Shape`.
+## A primitive with its transforms multiplied out, so the host does not have
+## to walk the recursive `Shape`.
 Drawing : { primitive : [Circle, Square], transform : Transform }
 
-flatten : Shape -> Drawing
+flatten : Shape -> List(Drawing)
 flatten = |shape|
     match shape {
-        Circle => { primitive: Circle, transform: identity }
-        Square => { primitive: Square, transform: identity }
+        Blank => []
+        Circle => [{ primitive: Circle, transform: identity }]
+        Square => [{ primitive: Square, transform: identity }]
         Scale(inner, by) => transformed(inner, { a: by.x, b: 0.0, c: 0.0, d: by.y, e: 0.0, f: 0.0 })
         Translate(inner, by) => transformed(inner, { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: by.x, f: by.y })
         Rotate(inner, degrees) => {
@@ -70,20 +74,22 @@ flatten = |shape|
             sin = F64.sin(radians)
             transformed(inner, { a: cos, b: -sin, c: sin, d: cos, e: 0.0, f: 0.0 })
         }
+        Combine(shapes) => List.join_map(shapes, flatten)
     }
 
-transformed : Shape, Transform -> Drawing
-transformed = |shape, outer| {
-    drawing = flatten(shape)
-    { primitive: drawing.primitive, transform: compose(outer, drawing.transform) }
-}
+transformed : Shape, Transform -> List(Drawing)
+transformed = |shape, outer|
+    List.map(
+        flatten(shape),
+        |drawing| { primitive: drawing.primitive, transform: compose(outer, drawing.transform) },
+    )
 
 ## Roc consumes every argument, so rendering a boxed model would free it. The
-## model goes back to the host alongside the drawing so it can be updated again.
-Frame : { model : Box(Model), drawing : Drawing }
+## model goes back to the host alongside the drawings so it can be updated again.
+Frame : { model : Box(Model), drawings : List(Drawing) }
 
 frame : Model -> Frame
-frame = |model| { model: Box.box(model), drawing: flatten((main.render)(model)) }
+frame = |model| { model: Box.box(model), drawings: flatten((main.render)(model)) }
 
 Start : { config : Config, frame : Frame }
 
