@@ -35,7 +35,24 @@ struct Transform {
 /// Roc orders record fields by alignment, then name.
 #[repr(C)]
 #[derive(Clone, Copy)]
+struct Color {
+    b: f64,
+    g: f64,
+    r: f64,
+}
+
+impl Color {
+    /// Channels run from 0 to 1 in Roc; the canvas clamps any outside that.
+    fn css(self) -> String {
+        format!("rgb({} {} {})", self.r * 255.0, self.g * 255.0, self.b * 255.0)
+    }
+}
+
+/// Roc orders record fields by alignment, then name.
+#[repr(C)]
+#[derive(Clone, Copy)]
 struct Drawing {
+    color: Color,
     transform: Transform,
     primitive: Primitive,
 }
@@ -115,11 +132,12 @@ fn show(frame: Frame) {
 fn draw(drawings: &[Drawing]) {
     let (w, h) = (canvas::width(), canvas::height());
     fill_background(w, h, "white");
-    for &Drawing { transform, primitive } in drawings {
+    for &Drawing { color, transform, primitive } in drawings {
         set_transform(transform, w, h);
+        canvas::set_fill_style(&color.css());
         match primitive {
-            Primitive::Circle => draw_circle("red", "black"),
-            Primitive::Square => draw_square("blue"),
+            Primitive::Circle => draw_circle(),
+            Primitive::Square => draw_square(),
         }
         canvas::reset_transform();
     }
@@ -136,19 +154,12 @@ fn fill_background(w: f64, h: f64, color: &str) {
     canvas::fill_rect(0.0, 0.0, w, h);
 }
 
-fn draw_circle(fill: &str, border: &str) {
+fn draw_circle() {
     canvas::begin_path();
     canvas::arc(0.0, 0.0, 0.5, 0.0, TAU);
-    canvas::set_fill_style(fill);
     canvas::fill();
-    // The path keeps its transform, but the border is measured in pixels.
-    canvas::reset_transform();
-    canvas::set_stroke_style(border);
-    canvas::set_line_width(4.0);
-    canvas::stroke();
 }
 
-fn draw_square(fill: &str) {
-    canvas::set_fill_style(fill);
+fn draw_square() {
     canvas::fill_rect(-0.5, -0.5, 1.0, 1.0);
 }
