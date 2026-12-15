@@ -84,8 +84,9 @@ pub extern "C" fn roc_crashed(bytes: *const u8, len: usize) {
 
 const SMALL_STR_BIT: usize = isize::MIN as usize;
 const SEAMLESS_SLICE_TAG: usize = 1;
+const STATIC_REFCOUNT: isize = 0;
+const INLINE_LENGTH_MASK: u8 = 0b0111_1111;
 
-/// A string owned by the host, laid out like Roc's `Str`.
 #[repr(C)]
 pub struct RocStr {
     bytes: *mut u8,
@@ -94,16 +95,15 @@ pub struct RocStr {
 }
 
 impl RocStr {
-    // Short strings are stored inline, with their length in the last byte.
-    fn is_small(&self) -> bool {
+    fn is_stored_inline(&self) -> bool {
         self.length & SMALL_STR_BIT != 0
     }
 
     pub fn as_str(&self) -> &str {
-        let (ptr, len) = if self.is_small() {
+        let (ptr, len) = if self.is_stored_inline() {
             let ptr = (self as *const Self).cast::<u8>();
-            let last = unsafe { ptr.add(size_of::<Self>() - 1).read() };
-            (ptr, (last & 0b0111_1111) as usize)
+            let inline_length_byte = unsafe { ptr.add(size_of::<Self>() - 1).read() };
+            (ptr, (inline_length_byte & INLINE_LENGTH_MASK) as usize)
         } else {
             (self.bytes.cast_const(), self.length)
         };
@@ -113,7 +113,7 @@ impl RocStr {
 
 impl Drop for RocStr {
     fn drop(&mut self) {
-        if self.is_small() {
+        if self.is_stored_inline() {
             return;
         }
         let data = if self.capacity_or_alloc_ptr & SEAMLESS_SLICE_TAG != 0 {
@@ -126,9 +126,8 @@ impl Drop for RocStr {
         }
         unsafe {
             let refcount = data.cast::<isize>().sub(1);
-            // A refcount of 0 marks a literal in static memory.
             match refcount.read() {
-                0 => {}
+                STATIC_REFCOUNT => {}
                 1 => roc_dealloc(refcount.cast(), align_of::<usize>()),
                 n => refcount.write(n - 1),
             }
@@ -136,8 +135,6 @@ impl Drop for RocStr {
     }
 }
 
-/// A list owned by the host, laid out like Roc's `List`. Its elements must not
-/// own heap memory, since dropping the list does not drop them.
 #[repr(C)]
 pub struct RocList<T: Copy> {
     elements: *mut T,
@@ -168,9 +165,8 @@ impl<T: Copy> Drop for RocList<T> {
         let alignment = align_of::<T>().max(align_of::<usize>());
         unsafe {
             let refcount = data.cast::<isize>().sub(1);
-            // A refcount of 0 marks a literal in static memory.
             match refcount.read() {
-                0 => {}
+                STATIC_REFCOUNT => {}
                 1 => roc_dealloc(data.sub(alignment).cast(), alignment),
                 n => refcount.write(n - 1),
             }

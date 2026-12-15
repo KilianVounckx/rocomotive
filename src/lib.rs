@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 
 use roc::{RocList, RocStr};
 
-/// Key codes shared with `index.html`.
+/// Key codes shared with `train.js`.
 const KEY_SPACE: u32 = 0;
 
 /// Only Roc constructs primitives, which Rust cannot see.
@@ -20,7 +20,6 @@ enum Primitive {
     Square = 1,
 }
 
-/// The affine map (x, y) -> (a*x + c*y + e, b*x + d*y + f), with y pointing up.
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Transform {
@@ -42,7 +41,7 @@ struct Color {
 }
 
 impl Color {
-    /// Channels run from 0 to 1 in Roc; the canvas clamps any outside that.
+    /// The canvas clamps channels outside 0 to 255 itself.
     fn css(self) -> String {
         format!("rgb({} {} {})", self.r * 255.0, self.g * 255.0, self.b * 255.0)
     }
