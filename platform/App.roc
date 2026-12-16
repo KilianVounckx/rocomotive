@@ -33,6 +33,6 @@ App(model) := {
 		## The id of the HTML element that the canvas is added to.
 		elementId : Str,
 		## The canvas size in pixels.
-		size : { width : U64, height : U64 },
+		size : { width : F64, height : F64 },
 	}
 }

@@ -117,8 +117,8 @@ struct Frame {
 /// Roc orders record fields by alignment, then name.
 #[repr(C)]
 struct Size {
-    height: u64,
-    width: u64,
+    height: f64,
+    width: f64,
 }
 
 #[repr(C)]
@@ -148,7 +148,7 @@ thread_local! {
 pub extern "C" fn start() {
     let Start { config, frame } = unsafe { roc_init() };
     let Size { width, height } = config.size;
-    canvas::create(config.element_id.as_str(), width as f64, height as f64);
+    canvas::create(config.element_id.as_str(), width, height);
     show(frame);
 }
 
