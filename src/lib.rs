@@ -15,7 +15,16 @@ use roc::{RocList, RocStr};
 #[allow(dead_code)]
 enum Primitive {
     Circle = 0,
-    Square = 1,
+    ClosedPolyline = 1,
+    OpenPolyline = 2,
+    Square = 3,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Point {
+    x: f64,
+    y: f64,
 }
 
 #[repr(C)]
@@ -48,8 +57,19 @@ impl Color {
 /// Roc orders record fields by alignment, then name.
 #[repr(C)]
 #[derive(Clone, Copy)]
+struct Style {
+    fill: Color,
+    stroke: Color,
+    stroke_weight: f64,
+}
+
+/// Roc orders record fields by alignment, then name.
+#[repr(C)]
+#[derive(Clone, Copy)]
 struct Drawing {
-    color: Color,
+    first_point: u64,
+    point_count: u64,
+    style: Style,
     transform: Transform,
     primitive: Primitive,
 }
@@ -108,10 +128,12 @@ impl HostEvent {
     }
 }
 
+/// Roc orders record fields by alignment, then name.
 #[repr(C)]
 struct Frame {
     drawings: RocList<Drawing>,
     model: *mut c_void,
+    points: RocList<Point>,
 }
 
 /// Roc orders record fields by alignment, then name.
@@ -216,20 +238,52 @@ fn handle(event: HostEvent) {
 
 fn show(frame: Frame) {
     MODEL.store(frame.model, Ordering::Relaxed);
-    draw(frame.drawings.as_slice());
+    draw(frame.drawings.as_slice(), frame.points.as_slice());
 }
 
-fn draw(drawings: &[Drawing]) {
+fn draw(drawings: &[Drawing], points: &[Point]) {
     let (w, h) = (canvas::width(), canvas::height());
     fill_background(w, h, "white");
-    for &Drawing { color, transform, primitive } in drawings {
+    for &Drawing { first_point, point_count, style, transform, primitive } in drawings {
+        let polyline = &points[first_point as usize..][..point_count as usize];
+        canvas::begin_path();
         set_transform(transform, w, h);
-        canvas::set_fill_style(&color.css());
         match primitive {
-            Primitive::Circle => draw_circle(),
-            Primitive::Square => draw_square(),
+            Primitive::Circle => canvas::arc(0.0, 0.0, 0.5, 0.0, TAU),
+            Primitive::Square => canvas::rect(-0.5, -0.5, 1.0, 1.0),
+            Primitive::OpenPolyline => trace_polyline(polyline),
+            Primitive::ClosedPolyline => {
+                trace_polyline(polyline);
+                canvas::close_path();
+            }
         }
+        // The path keeps its transformed points, so resetting first makes the
+        // stroke weight pixels instead of being scaled with the shape.
         canvas::reset_transform();
+        let filled = matches!(primitive, Primitive::Circle | Primitive::Square);
+        paint(style, filled);
+    }
+}
+
+fn trace_polyline(points: &[Point]) {
+    if let Some((first, rest)) = points.split_first() {
+        canvas::move_to(first.x, first.y);
+        for point in rest {
+            canvas::line_to(point.x, point.y);
+        }
+    }
+}
+
+fn paint(Style { fill, stroke, stroke_weight }: Style, filled: bool) {
+    if filled {
+        canvas::set_fill_style(&fill.css());
+        canvas::fill();
+    }
+    // The canvas ignores a line width of 0, keeping the previous one.
+    if stroke_weight > 0.0 {
+        canvas::set_stroke_style(&stroke.css());
+        canvas::set_line_width(stroke_weight);
+        canvas::stroke();
     }
 }
 
@@ -242,14 +296,4 @@ fn set_transform(Transform { a, b, c, d, e, f }: Transform, w: f64, h: f64) {
 fn fill_background(w: f64, h: f64, color: &str) {
     canvas::set_fill_style(color);
     canvas::fill_rect(0.0, 0.0, w, h);
-}
-
-fn draw_circle() {
-    canvas::begin_path();
-    canvas::arc(0.0, 0.0, 0.5, 0.0, TAU);
-    canvas::fill();
-}
-
-fn draw_square() {
-    canvas::fill_rect(-0.5, -0.5, 1.0, 1.0);
 }

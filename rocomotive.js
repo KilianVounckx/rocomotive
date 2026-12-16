@@ -39,6 +39,13 @@ export async function run(wasmUrl) {
       set_transform: (a, b, c, d, e, f) => ctx.setTransform(a, b, c, d, e, f),
       reset_transform: () => ctx.resetTransform(),
       fill: () => ctx.fill(),
+      rect: (x, y, w, h) => ctx.rect(x, y, w, h),
+      set_stroke_style: (ptr, len) => (ctx.strokeStyle = text(ptr, len)),
+      set_line_width: (width) => (ctx.lineWidth = width),
+      stroke: () => ctx.stroke(),
+      move_to: (x, y) => ctx.moveTo(x, y),
+      line_to: (x, y) => ctx.lineTo(x, y),
+      close_path: () => ctx.closePath(),
     },
     console: {
       error: (ptr, len) => console.error(text(ptr, len)),

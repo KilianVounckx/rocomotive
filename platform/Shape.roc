@@ -21,6 +21,14 @@ Shape := [
 	Circle,
 	## A square with side length 1.
 	Square,
+	## Straight lines through the points in order, drawn with the stroke.
+	##
+	## `ConnectEnds` also joins the last point back to the first:
+	##
+	## ```roc
+	## Polyline([{ x: 0, y: 0 }, { x: 100, y: 50 }], OpenEnds)
+	## ```
+	Polyline(List({ x : F64, y : F64 }), [ConnectEnds, OpenEnds]),
 	## The shape stretched by `x` horizontally and by `y` vertically.
 	Scale(Shape, { x : F64, y : F64 }),
 	## The shape moved by `x` and `y` pixels.
@@ -40,4 +48,18 @@ Shape := [
 	##
 	## Here the square is green and the circle stays red.
 	Color(Shape, Color),
+	## The shape's border drawn in the given color.
+	##
+	## Borders are black unless you give them a color. Like `Color`, an inner
+	## stroke color wins over an outer one.
+	Stroke(Shape, Color),
+	## The shape's border drawn this many pixels wide, centred on its edge.
+	##
+	## Unless you give a weight, polylines are 1 pixel wide and other shapes have
+	## no border. The weight stays in pixels however the shape is scaled. Like `Color`, an inner weight wins over an outer one:
+	##
+	## ```roc
+	## Circle |> Scale({ x: 50, y: 50 }) |> Stroke(Color.red) |> StrokeWeight(4)
+	## ```
+	StrokeWeight(Shape, F64),
 ]

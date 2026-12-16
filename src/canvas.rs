@@ -11,6 +11,13 @@ mod js {
         pub fn set_transform(a: f64, b: f64, c: f64, d: f64, e: f64, f: f64);
         pub fn reset_transform();
         pub fn fill();
+        pub fn rect(x: f64, y: f64, w: f64, h: f64);
+        pub fn set_stroke_style(color: *const u8, len: usize);
+        pub fn set_line_width(width: f64);
+        pub fn stroke();
+        pub fn move_to(x: f64, y: f64);
+        pub fn line_to(x: f64, y: f64);
+        pub fn close_path();
     }
 }
 
@@ -52,4 +59,32 @@ pub fn reset_transform() {
 
 pub fn fill() {
     unsafe { js::fill() }
+}
+
+pub fn rect(x: f64, y: f64, w: f64, h: f64) {
+    unsafe { js::rect(x, y, w, h) }
+}
+
+pub fn set_stroke_style(color: &str) {
+    unsafe { js::set_stroke_style(color.as_ptr(), color.len()) }
+}
+
+pub fn set_line_width(width: f64) {
+    unsafe { js::set_line_width(width) }
+}
+
+pub fn stroke() {
+    unsafe { js::stroke() }
+}
+
+pub fn move_to(x: f64, y: f64) {
+    unsafe { js::move_to(x, y) }
+}
+
+pub fn line_to(x: f64, y: f64) {
+    unsafe { js::line_to(x, y) }
+}
+
+pub fn close_path() {
+    unsafe { js::close_path() }
 }

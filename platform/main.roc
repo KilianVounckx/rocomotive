@@ -37,41 +37,97 @@ compose = |outer, inner| {
 }
 
 ## Flat, so the host never has to walk the recursive `Shape`.
-Drawing : { primitive : [Circle, Square], color : Color, transform : Transform }
+Drawing : { primitive : [Circle, Square, Polyline(List(Point), [ConnectEnds, OpenEnds])], style : Style, transform : Transform }
 
-default_color : Color
-default_color = Color.black
+Point : { x : F64, y : F64 }
 
-flatten : Shape, Color -> List(Drawing)
-flatten = |shape, inherited_color|
+Style : { fill : Color, stroke : Color, stroke_weight : F64 }
+
+## The weight stays unset until a `StrokeWeight`, so each primitive can pick its own default.
+InheritedStyle : { fill : Color, stroke : Color, stroke_weight : [Unset, Set(F64)] }
+
+default_style : InheritedStyle
+default_style = { fill: Color.black, stroke: Color.black, stroke_weight: Unset }
+
+drawn_with_default_weight : InheritedStyle, F64 -> Style
+drawn_with_default_weight = |{ fill, stroke, stroke_weight }, default_weight| {
+    fill,
+    stroke,
+    stroke_weight: match stroke_weight {
+        Unset => default_weight
+        Set(weight) => weight
+    },
+}
+
+flatten : Shape, InheritedStyle -> List(Drawing)
+flatten = |shape, style|
     match shape {
         Blank => []
-        Circle => [{ primitive: Circle, color: inherited_color, transform: identity }]
-        Square => [{ primitive: Square, color: inherited_color, transform: identity }]
-        Scale(inner, by) => transformed(inner, inherited_color, { a: by.x, b: 0.0, c: 0.0, d: by.y, e: 0.0, f: 0.0 })
-        Translate(inner, by) => transformed(inner, inherited_color, { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: by.x, f: by.y })
+        Circle => [{ primitive: Circle, style: drawn_with_default_weight(style, 0.0), transform: identity }]
+        Square => [{ primitive: Square, style: drawn_with_default_weight(style, 0.0), transform: identity }]
+        Polyline(points, ends) => [{ primitive: Polyline(points, ends), style: drawn_with_default_weight(style, 1.0), transform: identity }]
+        Scale(inner, by) => transformed(inner, style, { a: by.x, b: 0.0, c: 0.0, d: by.y, e: 0.0, f: 0.0 })
+        Translate(inner, by) => transformed(inner, style, { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: by.x, f: by.y })
         Rotate(inner, { radians }) => {
             cos = F64.cos(radians)
             sin = F64.sin(radians)
-            transformed(inner, inherited_color, { a: cos, b: sin, c: -sin, d: cos, e: 0.0, f: 0.0 })
+            transformed(inner, style, { a: cos, b: sin, c: -sin, d: cos, e: 0.0, f: 0.0 })
         }
-        Combine(shapes) => List.join_map(shapes, |inner| flatten(inner, inherited_color))
-        Color(inner, color) => flatten(inner, color)
+        Combine(shapes) => List.join_map(shapes, |inner| flatten(inner, style))
+        Color(inner, fill) => flatten(inner, { ..style, fill })
+        Stroke(inner, stroke) => flatten(inner, { ..style, stroke })
+        StrokeWeight(inner, weight) => flatten(inner, { ..style, stroke_weight: Set(weight) })
     }
 
-transformed : Shape, Color, Transform -> List(Drawing)
-transformed = |shape, color, outer|
+transformed : Shape, InheritedStyle, Transform -> List(Drawing)
+transformed = |shape, style, outer|
     List.map(
-        flatten(shape, color),
-        |drawing| { primitive: drawing.primitive, color: drawing.color, transform: compose(outer, drawing.transform) },
+        flatten(shape, style),
+        |drawing| { ..drawing, transform: compose(outer, drawing.transform) },
     )
 
 ## Roc consumes every argument, so rendering a boxed model would free it. The
 ## model goes back to the host alongside the drawings so it can be updated again.
-Frame : { model : Box(Model), drawings : List(Drawing) }
+Frame : { model : Box(Model), drawings : List(HostDrawing), points : List(Point) }
+
+## Every polyline's points go into one shared list, because the host cannot
+## free lists nested inside the drawings.
+HostDrawing : {
+    primitive : [Circle, ClosedPolyline, OpenPolyline, Square],
+    first_point : U64,
+    point_count : U64,
+    style : Style,
+    transform : Transform,
+}
 
 frame : Model -> Frame
-frame = |model| { model: Box.box(model), drawings: flatten((main.render)(model), default_color) }
+frame = |model| {
+    { drawings, points } = for_host(flatten((main.render)(model), default_style))
+    { model: Box.box(model), drawings, points }
+}
+
+for_host : List(Drawing) -> { drawings : List(HostDrawing), points : List(Point) }
+for_host = |drawings|
+    List.fold(
+        drawings,
+        { drawings: [], points: [] },
+        |host, drawing| {
+            { primitive, points } = match drawing.primitive {
+                Circle => { primitive: Circle, points: [] }
+                Square => { primitive: Square, points: [] }
+                Polyline(polyline_points, ConnectEnds) => { primitive: ClosedPolyline, points: polyline_points }
+                Polyline(polyline_points, OpenEnds) => { primitive: OpenPolyline, points: polyline_points }
+            }
+            host_drawing = {
+                primitive,
+                first_point: List.len(host.points),
+                point_count: List.len(points),
+                style: drawing.style,
+                transform: drawing.transform,
+            }
+            { drawings: List.append(host.drawings, host_drawing), points: List.concat(host.points, points) }
+        },
+    )
 
 Start : { config : App.Config, frame : Frame }
 
