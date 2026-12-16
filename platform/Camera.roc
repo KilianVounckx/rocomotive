@@ -5,7 +5,7 @@ import Vector3
 ## Start from a projection, then place the camera:
 ##
 ## ```roc
-## Camera.perspective({ fov: F64.pi / 3 })
+## Camera.perspective({ fov: F64.tau / 6 })
 ## |> Camera.look_from({ x: 0, y: 200, z: 800 })
 ## |> Camera.look_at(Vector3.zero)
 ## ```

@@ -35,7 +35,7 @@ Shape3D := [
 	## when the axis points at you. The axis does not need length 1:
 	##
 	## ```roc
-	## Cube |> Rotate({ axis: { x: 1, y: 1, z: 0 }, radians: F64.pi / 4 })
+	## Cube |> Rotate({ axis: { x: 1, y: 1, z: 0 }, radians: F64.tau / 8 })
 	## ```
 	Rotate(Shape3D, { axis : Vector3, radians : F64 }),
 	## All the shapes together.

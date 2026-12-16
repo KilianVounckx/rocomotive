@@ -27,7 +27,7 @@ camera looks from, where it looks at, and which way is up, so changing one never
 touches the others:
 
 ```roc
-Camera.perspective({ fov: F64.pi / 3 })
+Camera.perspective({ fov: F64.tau / 6 })
 |> Camera.look_from({ x: 0, y: 0, z: 500 })
 |> Camera.look_at(Vector3.zero)
 |> Camera.with_up_direction(Vector3.up)

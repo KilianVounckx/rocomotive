@@ -1,4 +1,4 @@
-use std::f64::consts::{FRAC_PI_3, PI, TAU};
+use std::f64::consts::TAU;
 
 use crate::roc::RocList;
 use crate::{Color, canvas, webgl};
@@ -117,7 +117,7 @@ type Matrix4 = [[f64; 4]; 4];
 
 fn view_projection(camera: &Camera) -> [f32; 16] {
     let (w, h) = (canvas::width(), canvas::height());
-    let fov = if camera.orthographic { FRAC_PI_3 } else { camera.fov };
+    let fov = if camera.orthographic { TAU / 6.0 } else { camera.fov };
     let target = camera.target;
     let eye = if camera.has_eye {
         camera.eye
@@ -249,7 +249,7 @@ fn plane() -> Vec<Vertex> {
 
 fn sphere() -> Vec<Vertex> {
     let point = |ring: usize, segment: usize| -> [f32; 3] {
-        let theta = PI * ring as f64 / SPHERE_RINGS as f64;
+        let theta = TAU / 2.0 * ring as f64 / SPHERE_RINGS as f64;
         let phi = TAU * segment as f64 / SPHERE_SEGMENTS as f64;
         [theta.sin() * phi.cos(), theta.cos(), theta.sin() * phi.sin()].map(|c| c as f32)
     };

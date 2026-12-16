@@ -45,7 +45,7 @@ App(model) := {
 	## ```roc
 	## render: Deep(|model| {
 	## 	shape: Cube |> Scale(100) |> Rotate({ axis: Vector3.up, radians: model.rotation }),
-	## 	camera: Camera.perspective({ fov: F64.pi / 3 }),
+	## 	camera: Camera.perspective({ fov: F64.tau / 6 }),
 	## 	lighting: Light.default,
 	## })
 	## ```

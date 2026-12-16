@@ -93,7 +93,7 @@ Vector2 := {
 	## The vector with the given length, pointing at the given angle:
 	##
 	## ```roc
-	## Vector2.from_polar_coordinates({ length: 10, angle: F64.pi / 2 }) # { x: 0, y: 10 }
+	## Vector2.from_polar_coordinates({ length: 10, angle: F64.tau / 4 }) # { x: 0, y: 10 }
 	## ```
 	from_polar_coordinates : PolarCoordinates -> Vector2
 	from_polar_coordinates = |{ length: r, angle: theta }| {
@@ -112,7 +112,7 @@ Vector2 := {
 		angle: v.angle(),
 	}
 
-	## The counterclockwise angle from `right`, in radians between -π and π.
+	## The counterclockwise angle from `right`, in radians between -τ/2 and τ/2.
 	angle : Vector2 -> F64
 	angle = |v| F64.atan2({ x: v.x, y: v.y })
 
