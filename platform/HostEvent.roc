@@ -2,7 +2,7 @@ import Event
 
 ## Flat, so the host never has to build the nested `Event` itself.
 HostEvent := {
-	kind : [Key, MouseButton, MouseMotion, Scroll],
+	kind : [Key, MouseButton, MouseMotion, Scroll, Tick],
 	code : Str,
 	character : Str,
 	button : U8,
@@ -29,6 +29,7 @@ HostEvent := {
 			MouseButton => Mouse(Button({ button: mouse_button(host.button), position, state: state(host.down), modifiers }))
 			MouseMotion => Mouse(Motion(position))
 			Scroll => Mouse(Scroll({ delta: host.delta, position, modifiers }))
+			Tick => Tick({ delta_seconds: host.delta })
 		}
 	}
 }

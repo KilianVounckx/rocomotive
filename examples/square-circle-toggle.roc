@@ -3,27 +3,26 @@ app [main] { train: platform "../platform/main.roc" }
 import train.Color
 
 main = {
-    init: {
-        model: Square,
-        config: { elementId: "app", size: { width: 600, height: 400 } },
-    },
-    update: |shape, event|
-        match event {
-            Key({ key: Special(Space), state: Down, .. }) => Circle
-            Key({ key: Special(Space), state: Up, .. }) => Square
-            _ => shape
-        },
-    render: |shape|
-        Combine(
-            [
-                Color(Translate(Rotate(Scale(shape, { x: 200.0, y: 100.0 }), 30.0), { x: 100.0, y: 50.0 }), Color.blue),
-                Translate(
-                    Color(
-                        Combine([Scale(Square, { x: 60.0, y: 60.0 }), Color(Scale(Circle, { x: 40.0, y: 40.0 }), Color.red), Blank]),
-                        Color.green,
-                    ),
-                    { x: -180.0, y: -100.0 },
-                ),
-            ],
-        ),
+	init: {
+		model: { shape: Square, rotation: 0 },
+		config: { elementId: "app", size: { width: 600, height: 400 } },
+	},
+	update: |model, event|
+		match event {
+			Tick({ delta_seconds }) => { ..model, rotation: model.rotation + delta_seconds }
+			Key({ key: Special(Space), state: Down, .. }) => { ..model, shape: Circle }
+			Key({ key: Special(Space), state: Up, .. }) => { ..model, shape: Square }
+			_ => model
+		},
+	render: |model|
+		Combine([
+			model.shape |> Scale({ x: 200, y: 100 }) |> Rotate(model.rotation) |> Translate({ x: 100, y: 50 }) |> Color(Color.blue),
+			Combine([
+				Square |> Scale({ x: 60, y: 60 }),
+				Circle |> Scale({ x: 40, y: 40 }) |> Color(Color.red),
+				Blank,
+			])
+				|> Color(Color.green)
+				|> Translate({ x: -180, y: -100 }),
+		]),
 }

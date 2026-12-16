@@ -61,6 +61,7 @@ enum EventKind {
     MouseButton = 1,
     MouseMotion = 2,
     Scroll = 3,
+    Tick = 4,
 }
 
 /// Roc orders record fields by alignment, then name.
@@ -194,6 +195,11 @@ pub extern "C" fn mouse_motion(x: f64, y: f64) {
 pub extern "C" fn scroll(delta_pixels: f64, x: f64, y: f64, shift: bool, ctrl: bool, alt: bool, meta: bool) {
     let event = HostEvent { delta: -delta_pixels, ..HostEvent::new(EventKind::Scroll) };
     handle(event.at_canvas_pixel(x, y).with_modifiers(shift, ctrl, alt, meta));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn tick(delta_seconds: f64) {
+    handle(HostEvent { delta: delta_seconds, ..HostEvent::new(EventKind::Tick) });
 }
 
 fn roc_str_from_utf8(bytes: &[u8]) -> RocStr {

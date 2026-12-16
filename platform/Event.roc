@@ -1,4 +1,5 @@
 Event := [
+	Tick({ delta_seconds : F64 }),
 	Key({ key : Event.Key, state : Event.State, modifiers : Event.Modifiers }),
 	Mouse(Event.Mouse),
 ].{

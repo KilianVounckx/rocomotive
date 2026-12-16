@@ -90,4 +90,12 @@ export async function run(wasmUrl) {
     },
     { passive: false },
   );
+
+  const millisecondsPerSecond = 1000;
+  const tickEveryFrame = (previousTimestamp) =>
+    requestAnimationFrame((timestamp) => {
+      exports.tick((timestamp - previousTimestamp) / millisecondsPerSecond);
+      tickEveryFrame(timestamp);
+    });
+  requestAnimationFrame(tickEveryFrame);
 }

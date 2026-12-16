@@ -14,7 +14,7 @@ platform ""
         inputs_dir: "targets/",
         wasm32: {
             inputs: ["host.wasm", app],
-            exports: ["start", "text_buffer", "key", "mouse_button", "mouse_motion", "scroll"],
+            exports: ["start", "text_buffer", "key", "mouse_button", "mouse_motion", "scroll", "tick"],
         },
     }
 
