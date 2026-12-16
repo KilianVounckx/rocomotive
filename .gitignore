@@ -3,5 +3,5 @@
 **/*.rs.bk
 /platform/targets/wasm32/host.wasm
 /*.wasm
-
+.zig-cache/
 .claude/
