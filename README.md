@@ -4,7 +4,7 @@ Draw and animate directly in your browser
 
 ## Getting started
 
-You need [Roc nightly](https://www.roc-lang.org/install) and any static file server.
+You need [Roc nightly](https://www.roc-lang.org/install).
 
 ### 1. Write the app
 
@@ -37,7 +37,7 @@ This draws a blue square of 100 by 100 pixels in the middle of the canvas, turni
 
 ### 2. Add a web page
 
-Download `rocomotive.js` from the [latest release](<latest-release>) and put it next to `main.roc`. Then create `index.html`:
+Download `rocomotive.js` and `simple-http-server.roc` from the [latest release](<latest-release>) and put them next to `main.roc`. Then create `index.html`:
 
 ```html
 <!DOCTYPE html>
@@ -64,13 +64,13 @@ The canvas is put inside the element whose id matches `elementId` in your config
 roc build --target=wasm32 main.roc
 ```
 
-This creates `main.wasm`. Serve the folder with any static file server, for example:
+This creates `main.wasm`. Serve it with the server from the release, setting `APP` to the name of your app:
 
 ```sh
-python3 -m http.server 8080
+APP=main roc simple-http-server.roc
 ```
 
-Then open http://localhost:8080.
+Then open http://localhost:8080. The server only serves `index.html`, `rocomotive.js` and `main.wasm`, and redirects every other path to `index.html`.
 
 ## Learn more
 
@@ -91,15 +91,14 @@ This section is for working on Rocomotive itself.
 
 - [Rust toolchain](https://rustup.rs) with the `wasm32-unknown-unknown` target
 - [Roc nightly](https://www.roc-lang.org/install)
-- http-server: `cargo install http-server`
 
 ### How to run the example
 
 ```sh
 cargo build --release
 cp target/wasm32-unknown-unknown/release/host.wasm platform/targets/wasm32/host.wasm
-roc build --target=wasm32 examples/square-circle-toggle.roc
-http-server -p 8080
+roc build --target=wasm32 examples/starfield.roc
+APP=starfield roc simple-http-server.roc
 ```
 
-Open http://localhost:8080/index.html
+Open http://localhost:8080
