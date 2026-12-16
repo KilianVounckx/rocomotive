@@ -11,7 +11,7 @@ import Shape3D
 ## main = {
 ## 	init: {
 ## 		model: { rotation: 0 },
-## 		config: { elementId: "app", size: { width: 600, height: 400 } },
+## 		config: { element_id: "app", size: { width: 600, height: 400 } },
 ## 	},
 ## 	update: |model, event|
 ## 		match event {
@@ -35,7 +35,7 @@ App(model) := {
 }.{
 	Config := {
 		## The id of the HTML element that the canvas is added to.
-		elementId : Str,
+		element_id : Str,
 		## The canvas size in pixels.
 		size : { width : F64, height : F64 },
 	}

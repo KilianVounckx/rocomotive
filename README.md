@@ -18,7 +18,7 @@ import rocomotive.Color
 main = {
 	init: {
 		model: { rotation: 0 },
-		config: { elementId: "app", size: { width: 600, height: 400 } },
+		config: { element_id: "app", size: { width: 600, height: 400 } },
 	},
 	update: |model, event|
 		match event {
@@ -56,7 +56,7 @@ Download `rocomotive.js` and `simple-http-server.roc` from the [latest release](
 </html>
 ```
 
-The canvas is put inside the element whose id matches `elementId` in your config.
+The canvas is put inside the element whose id matches `element_id` in your config.
 
 ### 3. Build and serve
 

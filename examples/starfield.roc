@@ -45,7 +45,7 @@ Model := {
 				speed: 2 * depth,
 			},
 			config: {
-				elementId: "app",
+				element_id: "app",
 				size: { width, height },
 			},
 		}
