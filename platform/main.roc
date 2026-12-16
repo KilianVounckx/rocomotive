@@ -30,7 +30,7 @@ Shape := [
     Square,
     Scale(Shape, { x : F64, y : F64 }),
     Translate(Shape, { x : F64, y : F64 }),
-    Rotate(Shape, F64),
+    Rotate(Shape, { radians : F64 }),
     Combine(List(Shape)),
     Color(Shape, Color),
 ]
@@ -65,11 +65,10 @@ flatten = |shape, inherited_color|
         Square => [{ primitive: Square, color: inherited_color, transform: identity }]
         Scale(inner, by) => transformed(inner, inherited_color, { a: by.x, b: 0.0, c: 0.0, d: by.y, e: 0.0, f: 0.0 })
         Translate(inner, by) => transformed(inner, inherited_color, { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: by.x, f: by.y })
-        Rotate(inner, degrees) => {
-            radians = degrees * F64.pi / 180.0
+        Rotate(inner, { radians }) => {
             cos = F64.cos(radians)
             sin = F64.sin(radians)
-            transformed(inner, inherited_color, { a: cos, b: -sin, c: sin, d: cos, e: 0.0, f: 0.0 })
+            transformed(inner, inherited_color, { a: cos, b: sin, c: -sin, d: cos, e: 0.0, f: 0.0 })
         }
         Combine(shapes) => List.join_map(shapes, |inner| flatten(inner, inherited_color))
         Color(inner, color) => flatten(inner, color)

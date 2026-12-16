@@ -16,7 +16,7 @@ main = {
 		},
 	render: |model|
 		Combine([
-			model.shape |> Scale({ x: 200, y: 100 }) |> Rotate(model.rotation) |> Translate({ x: 100, y: 50 }) |> Color(Color.blue),
+			model.shape |> Scale({ x: 200, y: 100 }) |> Rotate({ radians: model.rotation }) |> Translate({ x: 100, y: 50 }) |> Color(Color.blue),
 			Combine([
 				Square |> Scale({ x: 60, y: 60 }),
 				Circle |> Scale({ x: 40, y: 40 }) |> Color(Color.red),
