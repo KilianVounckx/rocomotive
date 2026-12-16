@@ -1,12 +1,8 @@
 platform ""
     requires {
-        [Model : model] for main : {
-            init : { model : model, config : Config },
-            update : model, Event -> model,
-            render : model -> Shape,
-        }
+        [Model : model] for main : App(model)
     }
-    exposes [Color, Event]
+    exposes [App, Color, Event, Shape]
     packages {}
     provides { "roc_init": init_for_host, "roc_update": update_for_host }
     hosted {}
@@ -18,22 +14,11 @@ platform ""
         },
     }
 
+import App
 import Color
 import Event
 import HostEvent
-
-Config : { elementId : Str, size : { width : U64, height : U64 } }
-
-Shape := [
-    Blank,
-    Circle,
-    Square,
-    Scale(Shape, { x : F64, y : F64 }),
-    Translate(Shape, { x : F64, y : F64 }),
-    Rotate(Shape, { radians : F64 }),
-    Combine(List(Shape)),
-    Color(Shape, Color),
-]
+import Shape
 
 ## Named after the arguments of the canvas's `setTransform`.
 Transform : { a : F64, b : F64, c : F64, d : F64, e : F64, f : F64 }
@@ -88,7 +73,7 @@ Frame : { model : Box(Model), drawings : List(Drawing) }
 frame : Model -> Frame
 frame = |model| { model: Box.box(model), drawings: flatten((main.render)(model), default_color) }
 
-Start : { config : Config, frame : Frame }
+Start : { config : App.Config, frame : Frame }
 
 init_for_host : () -> Start
 init_for_host = || { config: main.init.config, frame: frame(main.init.model) }

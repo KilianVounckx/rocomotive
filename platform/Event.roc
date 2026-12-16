@@ -1,14 +1,34 @@
+## Something that happened, passed to `update`.
+##
+## ```roc
+## update = |model, event|
+## 	match event {
+## 		Tick({ delta_seconds }) => { ..model, x: model.x + speed * delta_seconds }
+## 		Key({ key: Special(Space), state: Down, .. }) => { ..model, jumping: Bool.true }
+## 		_ => model
+## 	}
+## ```
 Event := [
+	## Arrives once per frame of the browser. `delta_seconds` is the time since
+	## the previous frame, so multiplying speeds by it gives the same motion at any
+	## frame rate.
 	Tick({ delta_seconds : F64 }),
+	## A key was pressed or released. Holding a key does not repeat the event.
 	Key({ key : Event.Key, state : Event.State, modifiers : Event.Modifiers }),
+	## The mouse did something over the canvas.
 	Mouse(Event.Mouse),
 ].{
 	is_eq : _
 	to_hash : _
 
 	Mouse := [
+		## The mouse moved over the canvas.
 		Motion(Event.Mouse.Position),
+		## A button was pressed or released. A release is reported even outside
+		## the canvas, if the press started on it.
 		Button({ button : Event.Mouse.Button, position : Event.Mouse.Position, state : Event.State, modifiers : Event.Modifiers }),
+		## The wheel turned over the canvas. `delta` is in pixels and is positive
+		## when scrolling up.
 		Scroll({ delta : F64, position : Event.Mouse.Position, modifiers : Event.Modifiers }),
 	].{
 		is_eq : _
@@ -18,12 +38,16 @@ Event := [
 			Left,
 			Middle,
 			Right,
+			## Any other button, numbered as the browser's
+			## [`button`](https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/button).
 			Additional(U8),
 		].{
 			is_eq : _
 			to_hash : _
 		}
 
+		## Where the mouse is, in the same coordinates as shapes: the origin is the
+		## middle of the canvas, `x` points right and `y` points up.
 		Position := {
 			x : F64,
 			y : F64,
@@ -34,8 +58,12 @@ Event := [
 	}
 
 	Key := [
+		## A key that types a character, such as `Char("a")`.
 		Char(Str),
+		## A key that does not type a character, such as `Space` or `Enter`.
 		Special(Event.Key.Special),
+		## Any other key, with the browser's
+		## [`code`](https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code) for it.
 		Unknown(Str),
 	].{
 		is_eq : _
@@ -118,6 +146,7 @@ Event := [
 		}
 	}
 
+	## Whether a key or button is pressed (`Down`) or released (`Up`).
 	State := [
 		Up,
 		Down,
@@ -126,6 +155,7 @@ Event := [
 		to_hash : _
 	}
 
+	## Which modifier keys were held when the event happened.
 	Modifiers := {
 		shift : Event.State,
 		ctrl : Event.State,
