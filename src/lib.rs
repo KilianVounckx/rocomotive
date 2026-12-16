@@ -152,7 +152,7 @@ pub extern "C" fn start() {
     show(frame);
 }
 
-/// `train.js` writes a key event's strings here before calling `key`.
+/// `rocomotive.js` writes a key event's strings here before calling `key`.
 #[unsafe(no_mangle)]
 pub extern "C" fn text_buffer(length: usize) -> *mut u8 {
     TEXT_BUFFER.with_borrow_mut(|buffer| {

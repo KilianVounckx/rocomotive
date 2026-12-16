@@ -22,7 +22,7 @@ export async function run(wasmUrl) {
         const elementId = text(idPtr, idLen);
         const container = document.getElementById(elementId);
         if (container === null) {
-          throw new Error(`Train: no element with id "${elementId}" to put the canvas in`);
+          throw new Error(`Rocomotive: no element with id "${elementId}" to put the canvas in`);
         }
         canvas = document.createElement("canvas");
         canvas.width = width;

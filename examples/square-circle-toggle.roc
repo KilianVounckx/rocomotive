@@ -1,6 +1,6 @@
-app [main] { train: platform "../platform/main.roc" }
+app [main] { rocomotive: platform "../platform/main.roc" }
 
-import train.Color
+import rocomotive.Color
 
 main = {
 	init: {
