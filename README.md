@@ -37,7 +37,7 @@ This draws a blue square of 100 by 100 pixels in the middle of the canvas, turni
 
 ### 2. Add a web page
 
-Download `rocomotive.js` and `simple-http-server.roc` from the [latest release](<latest-release>) and put them next to `main.roc`. Then create `index.html`:
+Download `rocomotive.js` and `simple-http-server.roc` from the [latest release](https://github.com/KilianVounckx/rocomotive/releases/latest) and put them next to `main.roc`. Then create `index.html`:
 
 ```html
 <!DOCTYPE html>
