@@ -37,7 +37,11 @@ compose = |outer, inner| {
 }
 
 ## Flat, so the host never has to walk the recursive `Shape`.
-Drawing : { primitive : [Circle, Square, Polyline(List(Point), [ConnectEnds, OpenEnds])], style : Style, transform : Transform }
+Drawing : {
+    primitive : [Circle, Square, Polyline(List(Point), [ConnectEnds, OpenEnds]), Polygon(List(Point))],
+    style : Style,
+    transform : Transform,
+}
 
 Point : { x : F64, y : F64 }
 
@@ -66,6 +70,7 @@ flatten = |shape, style|
         Circle => [{ primitive: Circle, style: drawn_with_default_weight(style, 0.0), transform: identity }]
         Square => [{ primitive: Square, style: drawn_with_default_weight(style, 0.0), transform: identity }]
         Polyline(points, ends) => [{ primitive: Polyline(points, ends), style: drawn_with_default_weight(style, 1.0), transform: identity }]
+        Polygon(points) => [{ primitive: Polygon(points), style: drawn_with_default_weight(style, 0.0), transform: identity }]
         Scale(inner, by) => transformed(inner, style, { a: by.x, b: 0.0, c: 0.0, d: by.y, e: 0.0, f: 0.0 })
         Translate(inner, by) => transformed(inner, style, { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: by.x, f: by.y })
         Rotate(inner, { radians }) => {
@@ -93,7 +98,7 @@ Frame : { model : Box(Model), drawings : List(HostDrawing), points : List(Point)
 ## Every polyline's points go into one shared list, because the host cannot
 ## free lists nested inside the drawings.
 HostDrawing : {
-    primitive : [Circle, ClosedPolyline, OpenPolyline, Square],
+    primitive : [Circle, ClosedPolyline, OpenPolyline, Polygon, Square],
     first_point : U64,
     point_count : U64,
     style : Style,
@@ -117,6 +122,7 @@ for_host = |drawings|
                 Square => { primitive: Square, points: [] }
                 Polyline(polyline_points, ConnectEnds) => { primitive: ClosedPolyline, points: polyline_points }
                 Polyline(polyline_points, OpenEnds) => { primitive: OpenPolyline, points: polyline_points }
+                Polygon(polygon_points) => { primitive: Polygon, points: polygon_points }
             }
             host_drawing = {
                 primitive,

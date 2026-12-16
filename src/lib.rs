@@ -17,7 +17,8 @@ enum Primitive {
     Circle = 0,
     ClosedPolyline = 1,
     OpenPolyline = 2,
-    Square = 3,
+    Polygon = 3,
+    Square = 4,
 }
 
 #[repr(C)]
@@ -252,7 +253,7 @@ fn draw(drawings: &[Drawing], points: &[Point]) {
             Primitive::Circle => canvas::arc(0.0, 0.0, 0.5, 0.0, TAU),
             Primitive::Square => canvas::rect(-0.5, -0.5, 1.0, 1.0),
             Primitive::OpenPolyline => trace_polyline(polyline),
-            Primitive::ClosedPolyline => {
+            Primitive::ClosedPolyline | Primitive::Polygon => {
                 trace_polyline(polyline);
                 canvas::close_path();
             }
@@ -260,7 +261,7 @@ fn draw(drawings: &[Drawing], points: &[Point]) {
         // The path keeps its transformed points, so resetting first makes the
         // stroke weight pixels instead of being scaled with the shape.
         canvas::reset_transform();
-        let filled = matches!(primitive, Primitive::Circle | Primitive::Square);
+        let filled = matches!(primitive, Primitive::Circle | Primitive::Polygon | Primitive::Square);
         paint(style, filled);
     }
 }

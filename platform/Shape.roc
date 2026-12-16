@@ -29,6 +29,13 @@ Shape := [
 	## Polyline([{ x: 0, y: 0 }, { x: 100, y: 50 }], OpenEnds)
 	## ```
 	Polyline(List({ x : F64, y : F64 }), [ConnectEnds, OpenEnds]),
+	## The filled area enclosed by straight lines through the points in order,
+	## with the last point joined back to the first:
+	##
+	## ```roc
+	## Polygon([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }])
+	## ```
+	Polygon(List({ x : F64, y : F64 })),
 	## The shape stretched by `x` horizontally and by `y` vertically.
 	Scale(Shape, { x : F64, y : F64 }),
 	## The shape moved by `x` and `y` pixels.
