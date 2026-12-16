@@ -20,6 +20,10 @@ Only when a piece of code is not idiomatic for a reason, and no refactor can mak
 - Explain **why**, never **what**.
 - Keep it under 2 lines.
 
+## Public documentation in Roc
+
+In `.roc` files, `##` doc comments on anything a user of the package can see (types, their variants and fields, functions, values, modules) are allowed and encouraged. They are the package's published documentation, so they may say **what** something is and how to use it. Prefer a short example over a long explanation. Everything above still applies to comments on internal code.
+
 ## Examples
 
 Bad (explains what):
