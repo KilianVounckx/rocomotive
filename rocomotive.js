@@ -91,9 +91,15 @@ export async function run(wasmUrl) {
     "wheel",
     (event) => {
       event.preventDefault();
-      if (event.deltaY === 0) return;
-      const pixelsPerUnit = [1, lineHeightPixels, canvas.height][event.deltaMode];
-      exports.scroll(event.deltaY * pixelsPerUnit, ...canvasPixel(event), ...modifiers(event));
+      if (event.deltaX === 0 && event.deltaY === 0) return;
+      const pixelsPerUnitX = [1, lineHeightPixels, canvas.width][event.deltaMode];
+      const pixelsPerUnitY = [1, lineHeightPixels, canvas.height][event.deltaMode];
+      exports.scroll(
+        event.deltaX * pixelsPerUnitX,
+        event.deltaY * pixelsPerUnitY,
+        ...canvasPixel(event),
+        ...modifiers(event),
+      );
     },
     { passive: false },
   );

@@ -2,7 +2,7 @@ platform ""
     requires {
         [Model : model] for main : App(model)
     }
-    exposes [App, Color, Event, Shape]
+    exposes [App, Color, Event, Shape, Vector2]
     packages {}
     provides { "roc_init": init_for_host, "roc_update": update_for_host }
     hosted {}
@@ -19,6 +19,7 @@ import Color
 import Event
 import HostEvent
 import Shape
+import Vector2
 
 ## Named after the arguments of the canvas's `setTransform`.
 Transform : { a : F64, b : F64, c : F64, d : F64, e : F64, f : F64 }
@@ -38,12 +39,10 @@ compose = |outer, inner| {
 
 ## Flat, so the host never has to walk the recursive `Shape`.
 Drawing : {
-    primitive : [Circle, Square, Polyline(List(Point), [ConnectEnds, OpenEnds]), Polygon(List(Point))],
+    primitive : [Circle, Square, Polyline(List(Vector2), [ConnectEnds, OpenEnds]), Polygon(List(Vector2))],
     style : Style,
     transform : Transform,
 }
-
-Point : { x : F64, y : F64 }
 
 Style : { fill : Color, stroke : Color, stroke_weight : F64 }
 
@@ -93,7 +92,7 @@ transformed = |shape, style, outer|
 
 ## Roc consumes every argument, so rendering a boxed model would free it. The
 ## model goes back to the host alongside the drawings so it can be updated again.
-Frame : { model : Box(Model), drawings : List(HostDrawing), points : List(Point) }
+Frame : { model : Box(Model), drawings : List(HostDrawing), points : List(Vector2) }
 
 ## Every polyline's points go into one shared list, because the host cannot
 ## free lists nested inside the drawings.
@@ -111,7 +110,7 @@ frame = |model| {
     { model: Box.box(model), drawings, points }
 }
 
-for_host : List(Drawing) -> { drawings : List(HostDrawing), points : List(Point) }
+for_host : List(Drawing) -> { drawings : List(HostDrawing), points : List(Vector2) }
 for_host = |drawings|
     List.fold(
         drawings,

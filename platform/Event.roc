@@ -1,3 +1,5 @@
+import Vector2
+
 ## Something that happened, passed to `update`.
 ##
 ## ```roc
@@ -15,7 +17,8 @@ Event := [
 	Tick({ delta_seconds : F64 }),
 	## A key was pressed or released. Holding a key does not repeat the event.
 	Key({ key : Event.Key, state : Event.State, modifiers : Event.Modifiers }),
-	## The mouse did something over the canvas.
+	## The mouse did something over the canvas. Its position is in the same
+	## coordinates as shapes.
 	Mouse(Event.Mouse),
 ].{
 	is_eq : _
@@ -23,13 +26,13 @@ Event := [
 
 	Mouse := [
 		## The mouse moved over the canvas.
-		Motion(Event.Mouse.Position),
+		Motion(Vector2),
 		## A button was pressed or released. A release is reported even outside
 		## the canvas, if the press started on it.
-		Button({ button : Event.Mouse.Button, position : Event.Mouse.Position, state : Event.State, modifiers : Event.Modifiers }),
-		## The wheel turned over the canvas. `delta` is in pixels and is positive
-		## when scrolling up.
-		Scroll({ delta : F64, position : Event.Mouse.Position, modifiers : Event.Modifiers }),
+		Button({ button : Event.Mouse.Button, position : Vector2, state : Event.State, modifiers : Event.Modifiers }),
+		## The wheel or trackpad scrolled over the canvas. `delta` is in pixels and
+		## points the way of the scroll, so `y` is positive when scrolling up.
+		Scroll({ delta : Vector2, position : Vector2, modifiers : Event.Modifiers }),
 	].{
 		is_eq : _
 		to_hash : _
@@ -46,15 +49,6 @@ Event := [
 			to_hash : _
 		}
 
-		## Where the mouse is, in the same coordinates as shapes: the origin is the
-		## middle of the canvas, `x` points right and `y` points up.
-		Position := {
-			x : F64,
-			y : F64,
-		}.{
-			is_eq : _
-			to_hash : _
-		}
 	}
 
 	Key := [

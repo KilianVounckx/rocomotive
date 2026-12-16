@@ -1,4 +1,5 @@
 import Color
+import Vector2
 
 ## A picture to draw on the canvas.
 ##
@@ -28,18 +29,19 @@ Shape := [
 	## ```roc
 	## Polyline([{ x: 0, y: 0 }, { x: 100, y: 50 }], OpenEnds)
 	## ```
-	Polyline(List({ x : F64, y : F64 }), [ConnectEnds, OpenEnds]),
+	Polyline(List(Vector2), [ConnectEnds, OpenEnds]),
 	## The filled area enclosed by straight lines through the points in order,
 	## with the last point joined back to the first:
 	##
 	## ```roc
 	## Polygon([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 80 }])
 	## ```
-	Polygon(List({ x : F64, y : F64 })),
-	## The shape stretched by `x` horizontally and by `y` vertically.
-	Scale(Shape, { x : F64, y : F64 }),
+	Polygon(List(Vector2)),
+	## The shape stretched by `x` horizontally and by `y` vertically. A number
+	## stretches it equally both ways, so `Scale(50)` is `Scale({ x: 50, y: 50 })`.
+	Scale(Shape, Vector2),
 	## The shape moved by `x` and `y` pixels.
-	Translate(Shape, { x : F64, y : F64 }),
+	Translate(Shape, Vector2),
 	## The shape turned counterclockwise around the origin.
 	Rotate(Shape, { radians : F64 }),
 	## All the shapes, later ones drawn on top of earlier ones.

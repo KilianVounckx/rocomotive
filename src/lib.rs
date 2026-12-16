@@ -88,7 +88,9 @@ enum EventKind {
 /// Roc orders record fields by alignment, then name.
 #[repr(C)]
 struct HostEvent {
-    delta: f64,
+    delta_seconds: f64,
+    scroll_x: f64,
+    scroll_y: f64,
     x: f64,
     y: f64,
     character: RocStr,
@@ -105,7 +107,9 @@ struct HostEvent {
 impl HostEvent {
     fn new(kind: EventKind) -> HostEvent {
         HostEvent {
-            delta: 0.0,
+            delta_seconds: 0.0,
+            scroll_x: 0.0,
+            scroll_y: 0.0,
             x: 0.0,
             y: 0.0,
             character: RocStr::from_str(""),
@@ -213,16 +217,25 @@ pub extern "C" fn mouse_motion(x: f64, y: f64) {
     handle(HostEvent::new(EventKind::MouseMotion).at_canvas_pixel(x, y));
 }
 
-/// `delta_pixels` follows the browser, where positive scrolls down.
+/// The deltas follow the browser, where positive `delta_y_pixels` scrolls down.
 #[unsafe(no_mangle)]
-pub extern "C" fn scroll(delta_pixels: f64, x: f64, y: f64, shift: bool, ctrl: bool, alt: bool, meta: bool) {
-    let event = HostEvent { delta: -delta_pixels, ..HostEvent::new(EventKind::Scroll) };
+pub extern "C" fn scroll(
+    delta_x_pixels: f64,
+    delta_y_pixels: f64,
+    x: f64,
+    y: f64,
+    shift: bool,
+    ctrl: bool,
+    alt: bool,
+    meta: bool,
+) {
+    let event = HostEvent { scroll_x: delta_x_pixels, scroll_y: -delta_y_pixels, ..HostEvent::new(EventKind::Scroll) };
     handle(event.at_canvas_pixel(x, y).with_modifiers(shift, ctrl, alt, meta));
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tick(delta_seconds: f64) {
-    handle(HostEvent { delta: delta_seconds, ..HostEvent::new(EventKind::Tick) });
+    handle(HostEvent { delta_seconds, ..HostEvent::new(EventKind::Tick) });
 }
 
 fn roc_str_from_utf8(bytes: &[u8]) -> RocStr {

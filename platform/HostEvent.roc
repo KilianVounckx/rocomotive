@@ -13,7 +13,9 @@ HostEvent := {
 	meta : Bool,
 	x : F64,
 	y : F64,
-	delta : F64,
+	scroll_x : F64,
+	scroll_y : F64,
+	delta_seconds : F64,
 }.{
 	to_event : HostEvent -> Event
 	to_event = |host| {
@@ -28,8 +30,8 @@ HostEvent := {
 			Key => Key({ key: key(host.code, host.character), state: state(host.down), modifiers })
 			MouseButton => Mouse(Button({ button: mouse_button(host.button), position, state: state(host.down), modifiers }))
 			MouseMotion => Mouse(Motion(position))
-			Scroll => Mouse(Scroll({ delta: host.delta, position, modifiers }))
-			Tick => Tick({ delta_seconds: host.delta })
+			Scroll => Mouse(Scroll({ delta: { x: host.scroll_x, y: host.scroll_y }, position, modifiers }))
+			Tick => Tick({ delta_seconds: host.delta_seconds })
 		}
 	}
 }
