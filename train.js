@@ -1,5 +1,15 @@
-// Must match the key codes in src/lib.rs.
-const keyCodes = { Space: 0 };
+const pageScrollingKeys = new Set([
+  "Space",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+]);
+const lineHeightPixels = 16;
 
 export async function run(wasmUrl) {
   let memory, canvas, ctx;
@@ -36,16 +46,48 @@ export async function run(wasmUrl) {
   };
 
   const { instance } = await WebAssembly.instantiateStreaming(fetch(wasmUrl), imports);
-  memory = instance.exports.memory;
-  instance.exports.start();
+  const { exports } = instance;
+  memory = exports.memory;
+  exports.start();
 
-  const forwardKey = (handler) => (event) => {
-    const key = keyCodes[event.code];
-    if (key === undefined || event.repeat) return;
-    event.preventDefault();
-    handler(key);
+  const encoder = new TextEncoder();
+  const modifiers = (event) => [event.shiftKey, event.ctrlKey, event.altKey, event.metaKey];
+  const canvasPixel = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    return [event.clientX - rect.left, event.clientY - rect.top];
   };
 
-  window.addEventListener("keydown", forwardKey(instance.exports.keydown));
-  window.addEventListener("keyup", forwardKey(instance.exports.keyup));
+  const forwardKey = (down) => (event) => {
+    if (event.repeat) return;
+    if (pageScrollingKeys.has(event.code)) event.preventDefault();
+    const character = [...event.key].length === 1 ? event.key : "";
+    const code = encoder.encode(event.code);
+    const text = encoder.encode(event.code + character);
+    new Uint8Array(memory.buffer, exports.text_buffer(text.length), text.length).set(text);
+    exports.key(code.length, down, ...modifiers(event));
+  };
+  window.addEventListener("keydown", forwardKey(true));
+  window.addEventListener("keyup", forwardKey(false));
+
+  const buttonsPressedOnCanvas = new Set();
+  canvas.addEventListener("mousedown", (event) => {
+    buttonsPressedOnCanvas.add(event.button);
+    exports.mouse_button(event.button, true, ...canvasPixel(event), ...modifiers(event));
+  });
+  window.addEventListener("mouseup", (event) => {
+    if (!buttonsPressedOnCanvas.delete(event.button)) return;
+    exports.mouse_button(event.button, false, ...canvasPixel(event), ...modifiers(event));
+  });
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+  canvas.addEventListener("mousemove", (event) => exports.mouse_motion(...canvasPixel(event)));
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      if (event.deltaY === 0) return;
+      const pixelsPerUnit = [1, lineHeightPixels, canvas.height][event.deltaMode];
+      exports.scroll(event.deltaY * pixelsPerUnit, ...canvasPixel(event), ...modifiers(event));
+    },
+    { passive: false },
+  );
 }

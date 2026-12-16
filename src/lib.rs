@@ -1,15 +1,13 @@
 mod canvas;
 mod roc;
 
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::f64::consts::TAU;
 use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
 use roc::{RocList, RocStr};
-
-/// Key codes shared with `train.js`.
-const KEY_SPACE: u32 = 0;
 
 /// Only Roc constructs primitives, which Rust cannot see.
 #[repr(u8)]
@@ -56,12 +54,57 @@ struct Drawing {
     primitive: Primitive,
 }
 
-/// `Key` is `[Space]`, which carries no data, so only the tag crosses over.
 #[repr(u8)]
 #[derive(Clone, Copy)]
-enum Event {
-    Keydown = 0,
-    Keyup = 1,
+enum EventKind {
+    Key = 0,
+    MouseButton = 1,
+    MouseMotion = 2,
+    Scroll = 3,
+}
+
+/// Roc orders record fields by alignment, then name.
+#[repr(C)]
+struct HostEvent {
+    delta: f64,
+    x: f64,
+    y: f64,
+    character: RocStr,
+    code: RocStr,
+    alt: bool,
+    button: u8,
+    ctrl: bool,
+    down: bool,
+    kind: EventKind,
+    meta: bool,
+    shift: bool,
+}
+
+impl HostEvent {
+    fn new(kind: EventKind) -> HostEvent {
+        HostEvent {
+            delta: 0.0,
+            x: 0.0,
+            y: 0.0,
+            character: RocStr::from_str(""),
+            code: RocStr::from_str(""),
+            alt: false,
+            button: 0,
+            ctrl: false,
+            down: false,
+            kind,
+            meta: false,
+            shift: false,
+        }
+    }
+
+    fn with_modifiers(self, shift: bool, ctrl: bool, alt: bool, meta: bool) -> HostEvent {
+        HostEvent { shift, ctrl, alt, meta, ..self }
+    }
+
+    fn at_canvas_pixel(self, x: f64, y: f64) -> HostEvent {
+        HostEvent { x: x - canvas::width() / 2.0, y: canvas::height() / 2.0 - y, ..self }
+    }
 }
 
 #[repr(C)]
@@ -91,10 +134,14 @@ struct Start {
 
 unsafe extern "C" {
     fn roc_init() -> Start;
-    fn roc_update(boxed_model: *mut c_void, event: Event) -> Frame;
+    fn roc_update(boxed_model: *mut c_void, event: HostEvent) -> Frame;
 }
 
 static MODEL: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+
+thread_local! {
+    static TEXT_BUFFER: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn start() {
@@ -104,22 +151,60 @@ pub extern "C" fn start() {
     show(frame);
 }
 
+/// `train.js` writes a key event's strings here before calling `key`.
 #[unsafe(no_mangle)]
-pub extern "C" fn keydown(key: u32) {
-    handle_key(key, Event::Keydown);
+pub extern "C" fn text_buffer(length: usize) -> *mut u8 {
+    TEXT_BUFFER.with_borrow_mut(|buffer| {
+        buffer.resize(length, 0);
+        buffer.as_mut_ptr()
+    })
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn keyup(key: u32) {
-    handle_key(key, Event::Keyup);
+pub extern "C" fn key(code_length: usize, down: bool, shift: bool, ctrl: bool, alt: bool, meta: bool) {
+    let (code, character) = TEXT_BUFFER.with_borrow(|buffer| {
+        let (code, character) = buffer.split_at(code_length);
+        (roc_str_from_utf8(code), roc_str_from_utf8(character))
+    });
+    handle(HostEvent { code, character, down, ..HostEvent::new(EventKind::Key) }.with_modifiers(shift, ctrl, alt, meta));
 }
 
-fn handle_key(key: u32, event: Event) {
-    assert_eq!(key, KEY_SPACE, "unknown key code {key}");
+#[unsafe(no_mangle)]
+pub extern "C" fn mouse_button(
+    button: u8,
+    down: bool,
+    x: f64,
+    y: f64,
+    shift: bool,
+    ctrl: bool,
+    alt: bool,
+    meta: bool,
+) {
+    let event = HostEvent { button, down, ..HostEvent::new(EventKind::MouseButton) };
+    handle(event.at_canvas_pixel(x, y).with_modifiers(shift, ctrl, alt, meta));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mouse_motion(x: f64, y: f64) {
+    handle(HostEvent::new(EventKind::MouseMotion).at_canvas_pixel(x, y));
+}
+
+/// `delta_pixels` follows the browser, where positive scrolls down.
+#[unsafe(no_mangle)]
+pub extern "C" fn scroll(delta_pixels: f64, x: f64, y: f64, shift: bool, ctrl: bool, alt: bool, meta: bool) {
+    let event = HostEvent { delta: -delta_pixels, ..HostEvent::new(EventKind::Scroll) };
+    handle(event.at_canvas_pixel(x, y).with_modifiers(shift, ctrl, alt, meta));
+}
+
+fn roc_str_from_utf8(bytes: &[u8]) -> RocStr {
+    RocStr::from_str(std::str::from_utf8(bytes).unwrap())
+}
+
+fn handle(event: HostEvent) {
     // `roc_update` takes ownership of the model, so the old pointer is
     // swapped out first; it must not be used again.
     let model = MODEL.swap(ptr::null_mut(), Ordering::Relaxed);
-    assert!(!model.is_null(), "key event before start");
+    assert!(!model.is_null(), "event before start");
     show(unsafe { roc_update(model, event) });
 }
 

@@ -7,10 +7,11 @@ main = {
         model: Square,
         config: { elementId: "app", size: { width: 600, height: 400 } },
     },
-    update: |_shape, event|
+    update: |shape, event|
         match event {
-            Keydown(Space) => Circle
-            Keyup(Space) => Square
+            Key({ key: Special(Space), state: Down, .. }) => Circle
+            Key({ key: Special(Space), state: Up, .. }) => Square
+            _ => shape
         },
     render: |shape|
         Combine(

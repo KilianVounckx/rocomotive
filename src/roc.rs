@@ -85,7 +85,10 @@ pub extern "C" fn roc_crashed(bytes: *const u8, len: usize) {
 const SMALL_STR_BIT: usize = isize::MIN as usize;
 const SEAMLESS_SLICE_TAG: usize = 1;
 const STATIC_REFCOUNT: isize = 0;
+const UNIQUE_REFCOUNT: isize = 1;
 const INLINE_LENGTH_MASK: u8 = 0b0111_1111;
+const INLINE_FLAG: u8 = !INLINE_LENGTH_MASK;
+const CAPACITY_SHIFT: u32 = 1;
 
 #[repr(C)]
 pub struct RocStr {
@@ -95,6 +98,32 @@ pub struct RocStr {
 }
 
 impl RocStr {
+    pub fn from_str(text: &str) -> RocStr {
+        if text.len() < size_of::<Self>() {
+            Self::inline(text)
+        } else {
+            Self::allocated(text)
+        }
+    }
+
+    fn inline(text: &str) -> RocStr {
+        let mut raw = [0u8; size_of::<Self>()];
+        raw[..text.len()].copy_from_slice(text.as_bytes());
+        raw[size_of::<Self>() - 1] = text.len() as u8 | INLINE_FLAG;
+        unsafe { std::mem::transmute(raw) }
+    }
+
+    fn allocated(text: &str) -> RocStr {
+        let length = text.len();
+        unsafe {
+            let refcount = roc_alloc(size_of::<isize>() + length, align_of::<isize>()).cast::<isize>();
+            refcount.write(UNIQUE_REFCOUNT);
+            let bytes = refcount.add(1).cast::<u8>();
+            bytes.copy_from_nonoverlapping(text.as_ptr(), length);
+            RocStr { bytes, capacity_or_alloc_ptr: length << CAPACITY_SHIFT, length }
+        }
+    }
+
     fn is_stored_inline(&self) -> bool {
         self.length & SMALL_STR_BIT != 0
     }
@@ -128,7 +157,7 @@ impl Drop for RocStr {
             let refcount = data.cast::<isize>().sub(1);
             match refcount.read() {
                 STATIC_REFCOUNT => {}
-                1 => roc_dealloc(refcount.cast(), align_of::<usize>()),
+                UNIQUE_REFCOUNT => roc_dealloc(refcount.cast(), align_of::<usize>()),
                 n => refcount.write(n - 1),
             }
         }
@@ -167,7 +196,7 @@ impl<T: Copy> Drop for RocList<T> {
             let refcount = data.cast::<isize>().sub(1);
             match refcount.read() {
                 STATIC_REFCOUNT => {}
-                1 => roc_dealloc(data.sub(alignment).cast(), alignment),
+                UNIQUE_REFCOUNT => roc_dealloc(data.sub(alignment).cast(), alignment),
                 n => refcount.write(n - 1),
             }
         }

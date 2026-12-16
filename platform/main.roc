@@ -6,7 +6,7 @@ platform ""
             render : model -> Shape,
         }
     }
-    exposes [Color]
+    exposes [Color, Event]
     packages {}
     provides { "roc_init": init_for_host, "roc_update": update_for_host }
     hosted {}
@@ -14,11 +14,13 @@ platform ""
         inputs_dir: "targets/",
         wasm32: {
             inputs: ["host.wasm", app],
-            exports: ["start", "keydown", "keyup"],
+            exports: ["start", "text_buffer", "key", "mouse_button", "mouse_motion", "scroll"],
         },
     }
 
 import Color
+import Event
+import HostEvent
 
 Config : { elementId : Str, size : { width : U64, height : U64 } }
 
@@ -32,10 +34,6 @@ Shape := [
     Combine(List(Shape)),
     Color(Shape, Color),
 ]
-
-Key : [Space]
-
-Event : [Keydown(Key), Keyup(Key)]
 
 ## Named after the arguments of the canvas's `setTransform`.
 Transform : { a : F64, b : F64, c : F64, d : F64, e : F64, f : F64 }
@@ -96,5 +94,5 @@ Start : { config : Config, frame : Frame }
 init_for_host : () -> Start
 init_for_host = || { config: main.init.config, frame: frame(main.init.model) }
 
-update_for_host : Box(Model), Event -> Frame
-update_for_host = |boxed_model, event| frame((main.update)(Box.unbox(boxed_model), event))
+update_for_host : Box(Model), HostEvent -> Frame
+update_for_host = |boxed_model, host_event| frame((main.update)(Box.unbox(boxed_model), HostEvent.to_event(host_event)))
