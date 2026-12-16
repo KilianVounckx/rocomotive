@@ -1,5 +1,7 @@
 mod canvas;
 mod roc;
+mod scene;
+mod webgl;
 
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -8,6 +10,7 @@ use std::ptr;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
 use roc::{RocList, RocStr};
+use scene::{Camera, DirectionalLight, Mesh, Scene};
 
 /// Only Roc constructs primitives, which Rust cannot see.
 #[repr(u8)]
@@ -136,9 +139,14 @@ impl HostEvent {
 /// Roc orders record fields by alignment, then name.
 #[repr(C)]
 struct Frame {
+    ambient: Color,
+    camera: Camera,
+    directional_lights: RocList<DirectionalLight>,
     drawings: RocList<Drawing>,
+    meshes: RocList<Mesh>,
     model: *mut c_void,
     points: RocList<Point>,
+    deep: bool,
 }
 
 /// Roc orders record fields by alignment, then name.
@@ -175,7 +183,10 @@ thread_local! {
 pub extern "C" fn start() {
     let Start { config, frame } = unsafe { roc_init() };
     let Size { width, height } = config.size;
-    canvas::create(config.element_id.as_str(), width, height);
+    canvas::create(config.element_id.as_str(), width, height, frame.deep);
+    if frame.deep {
+        scene::upload_meshes();
+    }
     show(frame);
 }
 
@@ -252,7 +263,16 @@ fn handle(event: HostEvent) {
 
 fn show(frame: Frame) {
     MODEL.store(frame.model, Ordering::Relaxed);
-    draw(frame.drawings.as_slice(), frame.points.as_slice());
+    if frame.deep {
+        scene::draw(Scene {
+            meshes: frame.meshes.as_slice(),
+            camera: &frame.camera,
+            ambient: frame.ambient,
+            directional_lights: &frame.directional_lights,
+        });
+    } else {
+        draw(frame.drawings.as_slice(), frame.points.as_slice());
+    }
 }
 
 fn draw(drawings: &[Drawing], points: &[Point]) {

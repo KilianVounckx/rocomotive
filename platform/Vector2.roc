@@ -129,6 +129,11 @@ Vector2 := {
 	length : Vector2 -> F64
 	length = |v| v.length_squared().sqrt()
 
+	## The vector pointing the same way with length 1. Normalizing `zero` divides
+	## by zero, which gives NaN components.
+	normalize : Vector2 -> Vector2
+	normalize = |v| v / splat(v.length())
+
 	## The square of `length`. It is faster and orders vectors the same way, so it
 	## is good for comparing lengths.
 	length_squared : Vector2 -> F64

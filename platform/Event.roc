@@ -17,8 +17,9 @@ Event := [
 	Tick({ delta_seconds : F64 }),
 	## A key was pressed or released. Holding a key does not repeat the event.
 	Key({ key : Event.Key, state : Event.State, modifiers : Event.Modifiers }),
-	## The mouse did something over the canvas. Its position is in the same
-	## coordinates as shapes.
+	## The mouse did something over the canvas. Its position is in pixels from the
+	## middle of the canvas, with `y` pointing up. In 2D these are the coordinates
+	## of shapes; in 3D they are a point on the screen, not in the world.
 	Mouse(Event.Mouse),
 ].{
 	is_eq : _

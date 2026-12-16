@@ -1,7 +1,7 @@
 mod js {
     #[link(wasm_import_module = "canvas")]
     unsafe extern "C" {
-        pub fn create(element_id: *const u8, len: usize, width: f64, height: f64);
+        pub fn create(element_id: *const u8, len: usize, width: f64, height: f64, deep: bool);
         pub fn width() -> f64;
         pub fn height() -> f64;
         pub fn set_fill_style(color: *const u8, len: usize);
@@ -21,8 +21,10 @@ mod js {
     }
 }
 
-pub fn create(element_id: &str, width: f64, height: f64) {
-    unsafe { js::create(element_id.as_ptr(), element_id.len(), width, height) }
+/// A deep canvas draws with WebGL instead of the 2D context, and only scenes
+/// can be drawn on it.
+pub fn create(element_id: &str, width: f64, height: f64, deep: bool) {
+    unsafe { js::create(element_id.as_ptr(), element_id.len(), width, height, deep) }
 }
 
 pub fn width() -> f64 {

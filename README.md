@@ -25,11 +25,11 @@ main = {
 			Tick({ delta_seconds }) => { rotation: model.rotation + delta_seconds }
 			_ => model
 		},
-	render: |model|
+	render: Flat(|model|
 		Square
 			|> Scale({ x: 100, y: 100 })
 			|> Rotate({ radians: model.rotation })
-			|> Color(Color.blue),
+			|> Color(Color.blue)),
 }
 ```
 

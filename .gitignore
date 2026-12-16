@@ -5,3 +5,4 @@
 /*.wasm
 .zig-cache/
 .claude/
+platform/**.tar.zst

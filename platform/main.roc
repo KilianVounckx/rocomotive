@@ -2,7 +2,7 @@ platform ""
     requires {
         [Model : model] for main : App(model)
     }
-    exposes [App, Color, Event, Shape, Vector2]
+    exposes [App, Camera, Color, Event, Light, Shape, Shape3D, Vector2, Vector3]
     packages {}
     provides { "roc_init": init_for_host, "roc_update": update_for_host }
     hosted {}
@@ -15,11 +15,16 @@ platform ""
     }
 
 import App
+import Camera
 import Color
 import Event
 import HostEvent
+import Light
+import Matrix
 import Shape
+import Shape3D
 import Vector2
+import Vector3
 
 ## Named after the arguments of the canvas's `setTransform`.
 Transform : { a : F64, b : F64, c : F64, d : F64, e : F64, f : F64 }
@@ -92,7 +97,83 @@ transformed = |shape, style, outer|
 
 ## Roc consumes every argument, so rendering a boxed model would free it. The
 ## model goes back to the host alongside the drawings so it can be updated again.
-Frame : { model : Box(Model), drawings : List(HostDrawing), points : List(Vector2) }
+##
+## One record carries both modes, because the host cannot read Roc tag unions
+## with payloads. The fields of the other mode are left empty.
+Frame : {
+    model : Box(Model),
+    deep : Bool,
+    drawings : List(HostDrawing),
+    points : List(Vector2),
+    meshes : List(HostMesh),
+    camera : HostCamera,
+    ambient : Color,
+    directional_lights : List(HostDirectionalLight),
+}
+
+HostMesh : { primitive : [Cube, Plane, Sphere], color : Color, transform : Matrix }
+
+## The default eye depends on the canvas height, which only the host knows.
+HostCamera : { orthographic : Bool, fov : F64, has_eye : Bool, eye : Vector3, target : Vector3, up : Vector3 }
+
+HostDirectionalLight : { color : Color, direction : Vector3 }
+
+flatten_3d : Shape3D, Color -> List(HostMesh)
+flatten_3d = |shape, color|
+    match shape {
+        Blank => []
+        Sphere => [{ primitive: Sphere, color, transform: Matrix.identity }]
+        Cube => [{ primitive: Cube, color, transform: Matrix.identity }]
+        Plane => [{ primitive: Plane, color, transform: Matrix.identity }]
+        Scale(inner, by) => transformed_3d(inner, color, Matrix.scale(by))
+        Translate(inner, by) => transformed_3d(inner, color, Matrix.translate(by))
+        Rotate(inner, rotation) => transformed_3d(inner, color, Matrix.rotate(rotation))
+        Combine(shapes) => List.join_map(shapes, |inner| flatten_3d(inner, color))
+        Color(inner, inner_color) => flatten_3d(inner, inner_color)
+    }
+
+transformed_3d : Shape3D, Color, Matrix -> List(HostMesh)
+transformed_3d = |shape, color, outer|
+    List.map(
+        flatten_3d(shape, color),
+        |mesh| { ..mesh, transform: Matrix.compose(outer, mesh.transform) },
+    )
+
+host_camera : Camera -> HostCamera
+host_camera = |camera| {
+    { projection, eye, target, up } = Camera.parts(camera)
+    { orthographic, fov } = match projection {
+        Perspective({ fov: field_of_view }) => { orthographic: Bool.False, fov: field_of_view }
+        Orthographic => { orthographic: Bool.True, fov: 0 }
+    }
+    match eye {
+        Default => { orthographic, fov, has_eye: Bool.False, eye: Vector3.zero, target, up }
+        At(position) => { orthographic, fov, has_eye: Bool.True, eye: position, target, up }
+    }
+}
+
+total_ambient : List(Light) -> Color
+total_ambient = |lights|
+    List.fold(
+        lights,
+        Color.black,
+        |sum, light|
+            match light {
+                Ambient(color) => sum + color
+                Directional(_) => sum
+            },
+    )
+
+directional_lights : List(Light) -> List(HostDirectionalLight)
+directional_lights = |lights|
+    List.join_map(
+        lights,
+        |light|
+            match light {
+                Ambient(_) => []
+                Directional(directional) => [directional]
+            },
+    )
 
 ## Every polyline's points go into one shared list, because the host cannot
 ## free lists nested inside the drawings.
@@ -106,8 +187,33 @@ HostDrawing : {
 
 frame : Model -> Frame
 frame = |model| {
-    { drawings, points } = for_host(flatten((main.render)(model), default_style))
-    { model: Box.box(model), drawings, points }
+    empty = {
+        model: Box.box(model),
+        deep: Bool.False,
+        drawings: [],
+        points: [],
+        meshes: [],
+        camera: host_camera(Camera.orthographic),
+        ambient: Color.black,
+        directional_lights: [],
+    }
+    match main.render {
+        Flat(render) => {
+            { drawings, points } = for_host(flatten(render(model), default_style))
+            { ..empty, drawings, points }
+        }
+        Deep(render) => {
+            { shape, camera, lighting } = render(model)
+            {
+                ..empty,
+                deep: Bool.True,
+                meshes: flatten_3d(shape, Color.black),
+                camera: host_camera(camera),
+                ambient: total_ambient(lighting),
+                directional_lights: directional_lights(lighting),
+            }
+        }
+    }
 }
 
 for_host : List(Drawing) -> { drawings : List(HostDrawing), points : List(Vector2) }

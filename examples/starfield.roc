@@ -11,7 +11,7 @@ import rocomotive.Shape
 import rand.Random
 
 main : App(Model)
-main = { init: Model.init, update: Model.update, render: Model.render }
+main = { init: Model.init, update: Model.update, render: Flat(Model.render) }
 
 number_of_stars : U64
 number_of_stars = 800
